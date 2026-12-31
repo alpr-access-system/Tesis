@@ -1,15 +1,15 @@
 % ============================================================================
-% CAPÍTULO 5: ESTUDIO DE FACTIBILIDAD ECONÓMICA
+% CAPÍTULO 6: ESTUDIO DE FACTIBILIDAD ECONÓMICA
 % ============================================================================
 
 \chapter{Estudio de Factibilidad Económica}
 \label{cap:factibilidad_economica}
 
-Para garantizar la viabilidad y sostenibilidad a largo plazo del sistema de control de acceso vehicular automatizado propuesto para el Campus Ñuñoa de la Universidad Tecnológica Metropolitana, es imperativo complementar el diseño de la arquitectura técnica con un análisis financiero riguroso. Este capítulo desarrolla la evaluación económica del proyecto estructurada bajo la metodología de modernización o \textit{Retrofit}.
+Para garantizar la viabilidad y sostenibilidad a largo plazo del sistema de control de acceso vehicular automatizado propuesto para el Campus Ñuñoa de la Universidad Tecnológica Metropolitana, es necesario complementar el diseño de la arquitectura técnica con un análisis financiero. Este capítulo desarrolla la evaluación económica del proyecto estructurada bajo la metodología de modernización o \textit{Retrofit}.
 
-El enfoque de \textit{Retrofit} consiste en reutilizar y complementar la infraestructura preexistente de la institución (como el portón metálico corredero, la cremallera y los sistemas de motorización eléctrica existentes) y superponer una capa inteligente de hardware de borde y software de visión computacional. Este paradigma permite mitigar drásticamente los costos de inversión iniciales al prescindir de costosas obras de edificación civil o renovación de motores.
+El enfoque de \textit{Retrofit} consiste en reutilizar y complementar la infraestructura preexistente de la institución (como el portón metálico corredero, la cremallera y los sistemas de motorización eléctrica existentes) y superponer una capa inteligente de hardware de borde y software de visión computacional. Este enfoque permite reducir los costos de inversión iniciales al prescindir de costosas obras de edificación civil o renovación de motores.
 
-La evaluación se proyecta sobre un horizonte temporal de \textbf{5 años}. De acuerdo con la Metodología General del \textcite{METODOLOGIAGENERAL2025}, el horizonte de evaluación depende principalmente de la vida útil de los bienes de capital principales y de la previsibilidad del proyecto. Dado que el sistema se fundamenta en hardware de Inteligencia Artificial sujeto a una rápida obsolescencia y dada la baja previsibilidad de estas tecnologías a largo plazo, se adopta este plazo \textit{ad hoc} como el más conservador y adecuado. Esta decisión evita modelar complejas reinversiones, capturando el remanente de vida útil contable de los equipos (6 y 9 años según el SII) a través de la recuperación de un valor residual al término del quinto año. Para determinar la rentabilidad institucional, se detallan los costos de inversión de capital (CAPEX), costos operativos anuales (OPEX), la depreciación según normativa del Servicio de Impuestos Internos (SII), la recuperación de valores residuales y los indicadores financieros de rentabilidad (Valor Actual Neto, VAN; Tasa Interna de Retorno, TIR; y Periodo de Recuperación de Capital, PRC) calculados bajo la Tasa Social de Descuento (TSD) del \textbf{5,5\%} anual fijada por el \textcite{MinisterioDesarrolloSocial}.
+La evaluación se proyecta sobre un horizonte temporal de \textbf{5 años}. De acuerdo con la Metodología General del \textcite{METODOLOGIAGENERAL2025}, el horizonte de evaluación depende principalmente de la vida útil de los bienes de capital principales y de la previsibilidad del proyecto. Dado que el sistema se fundamenta en hardware de Inteligencia Artificial sujeto a una rápida obsolescencia y dada la baja previsibilidad de estas tecnologías a largo plazo, se adopta este plazo \textit{ad hoc} como el más conservador y adecuado. Esta decisión evita modelar complejas reinversiones, capturando el remanente de vida útil contable de los equipos (6, 7 y 10 años según el SII) a través de la recuperación de un valor residual al término del quinto año. Para determinar la rentabilidad institucional, se detallan los costos de inversión de capital (CAPEX), costos operativos anuales (OPEX), la depreciación según normativa del Servicio de Impuestos Internos (SII), la recuperación de valores residuales y los indicadores financieros de rentabilidad (Valor Actual Neto, VAN; Tasa Interna de Retorno, TIR; y Periodo de Recuperación de Capital, PRC) calculados bajo la Tasa Social de Descuento (TSD) del \textbf{5,5\%} anual fijada por el \textcite{MinisterioDesarrolloSocial}.
 
 \section{Inversión Inicial (CAPEX)}
 \label{sec:capex}
@@ -43,6 +43,9 @@ A continuación, en la Tabla~\ref{tab:capex}, se detalla el presupuesto estructu
         \hline
         \multicolumn{3}{|l|}{\textbf{CAPEX TOTAL}} & \textbf{\$3.067.137} \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:capex}
 \end{table}
 
@@ -79,6 +82,9 @@ La Tabla~\ref{tab:opex} resume la estructura de costos operativos anuales proyec
         \hline
         \textbf{OPEX ANUAL TOTAL} & \textbf{\$136.260} \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:opex}
 \end{table}
 
@@ -87,9 +93,9 @@ La Tabla~\ref{tab:opex} resume la estructura de costos operativos anuales proyec
 
 El beneficio económico de la automatización del control de acceso no proviene de la venta de servicios ni de cobros directos a los usuarios, sino de la optimización del recurso humano disponible en la portería del campus.
 
-En la situación actual (sin automatización), los funcionarios de conserjería deben interrumpir sus labores de seguridad, vigilancia y atención a los usuarios para verificar de manera visual a cada conductor y accionar manualmente el portón vehicular a través de control remoto. Considerando un flujo promedio de 30 a 40 vehículos diarios, donde cada ciclo de apertura, verificación, cierre y la consecuente interrupción de sus tareas de vigilancia principal consume entre 3 y 4 minutos, se establece un escenario conservador de \textbf{2 horas diarias} de tiempo efectivo dedicado exclusivamente a esta labor repetitiva.
+En la situación actual (sin automatización), los funcionarios de conserjería deben interrumpir sus labores de seguridad, vigilancia y atención a los usuarios para verificar de manera visual a cada conductor y accionar manualmente el portón vehicular a través de control remoto. Como supuesto de trabajo se considera un flujo de 30 a 40 vehículos diarios, que deberá confirmarse con un registro de la portería. Si cada ciclo de apertura, verificación, cierre y la consecuente interrupción de sus tareas de vigilancia principal consume entre 3 y 4 minutos, se obtiene un valor cercano a \textbf{2 horas diarias} de tiempo efectivo dedicado exclusivamente a esta labor repetitiva.
 
-La implementación del sistema ALPR automatiza por completo este proceso de verificación, eliminando la necesidad de intervención manual para el flujo de vehículos de cuatro ruedas empadronados dentro del alcance definido del proyecto (véase la \hyperref[sec:alcances_limitaciones]{sección de Alcances y Limitaciones}). De esta forma, el conserje puede reasignar estas 2 horas diarias a tareas críticas de seguridad activa y control de perímetros.
+La implementación del sistema ALPR automatiza este proceso de verificación y reduce la intervención manual a los casos excepcionales, como una patente no legible, para el flujo de vehículos de cuatro ruedas empadronados dentro del alcance definido del proyecto (véase la \hyperref[sec:alcances_limitaciones]{sección de Alcances y Limitaciones}). De esta forma, el conserje puede reasignar estas 2 horas diarias a tareas críticas de seguridad activa y control de perímetros.
 
 Para cuantificar económicamente este beneficio institucional, se modela la reasignación de tiempo bajo los siguientes supuestos:
 \begin{itemize}
@@ -137,6 +143,9 @@ La Tabla~\ref{tab:depreciacion} resume la amortización contable y el cálculo e
         \hline
         \textbf{TOTALES} & -- & \textbf{\$2.587.137} & \textbf{\$379.214} & \textbf{\$691.070} \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:depreciacion}
 \end{table}
 
@@ -169,6 +178,9 @@ La Tabla~\ref{tab:flujo_caja} muestra la estructura del Flujo de Caja Neto Proye
         \textbf{FLUJO DE CAJA NETO} & \textbf{-\$3.067.137} & \textbf{\$1.975.740} & \textbf{\$1.975.740} & \textbf{\$1.975.740} & \textbf{\$1.975.740} & \textbf{\$2.666.810} \\ \hline
         \textbf{FLUJO DE CAJA ACUMULADO} & \textbf{-\$3.067.137} & \textbf{-\$1.091.397} & \textbf{\$884.343} & \textbf{\$2.860.083} & \textbf{\$4.835.823} & \textbf{\$7.502.633} \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:flujo_caja}
 \end{table}
 
@@ -182,7 +194,7 @@ Para validar la rentabilidad y fundamentar la toma de decisiones, se calculan el
         \text{VAN} = & \, -\$3.067.137 + \sum_{t=1}^{4} \frac{\$1.975.740}{(1{,}055)^t} + \frac{\$2.666.810}{(1{,}055)^5} \nonumber \\
         = & \, \$5.898.595 \text{ CLP}
     \end{align}
-    Puesto que $\text{VAN} = \$5.898.595 \text{ CLP} > 0$, el proyecto es altamente rentable e incrementa el patrimonio institucional en más de 5 millones de pesos.
+    Puesto que $\text{VAN} = \$5.898.595 \text{ CLP} > 0$, el proyecto es rentable, bajo los supuestos indicados, e incrementa el patrimonio institucional en más de 5 millones de pesos.
     
     \item \textbf{Tasa Interna de Retorno (TIR):} Representa el rendimiento promedio anual del capital invertido:
     \begin{equation}
@@ -216,7 +228,12 @@ La Tabla~\ref{tab:indicadores} resume los indicadores de rentabilidad del estudi
         Tasa Interna de Retorno (TIR) & 59,47\% & Excelente (TIR > $r$) \\ \hline
         Periodo de Recuperación (PRC) & 1,55 años & Retorno Rápido (< 2 años) \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:indicadores}
 \end{table}
 
-En conclusión, el estudio de factibilidad económica demuestra de manera objetiva y técnicamente justificada que la implementación del nodo de borde inteligente bajo la metodología \textit{Retrofit} es una inversión altamente rentable para la Universidad Tecnológica Metropolitana, garantizando el retorno del capital en el segundo año y generando un valor económico neto de más de 5,8 millones de pesos bajo la normativa del Sistema Nacional de Inversiones de Chile.
+Estos indicadores consideran la instalación física de la portería y no incluyen el costo del servidor del Nodo Central ni su soporte informático, que dependen de la infraestructura que disponga la universidad. Tampoco consideran el sensor de presencia recomendado en la Sección~\ref{sec:suplantacion}, que se cotizaría al definir la instalación. El VAN se mantiene positivo mientras esos costos no superen aproximadamente \$1.380.000 CLP anuales. Asimismo, si el ahorro de tiempo fuera solo la mitad del estimado, es decir, una hora diaria, el VAN sería de \$1.389.176 CLP, todavía favorable.
+
+En conclusión, bajo los supuestos indicados, el estudio de factibilidad económica muestra que la implementación del nodo de borde inteligente bajo la metodología \textit{Retrofit} es una inversión rentable para la Universidad Tecnológica Metropolitana, con un retorno del capital en el segundo año y un valor económico neto de más de 5,8 millones de pesos bajo la normativa del Sistema Nacional de Inversiones de Chile.

@@ -59,6 +59,11 @@
     sorting=nyt,                     % Ordenar por nombre, año, título
     language=spanish                 % Idioma español para la bibliografía
 ]{biblatex}
+% Lista numerada, a espacio simple y con doble espacio entre referencias (pauta UTEM)
+\defbibenvironment{bibliography}
+    {\begin{enumerate}[label=\arabic*., leftmargin=*, itemsep=12pt, parsep=0pt]\singlespacing}
+    {\end{enumerate}}
+    {\item}
 \addbibresource{finales/bibliografia.bib} % Archivo de bibliografía
 
 % Permitir quiebre de línea en URLs largas de la bibliografía

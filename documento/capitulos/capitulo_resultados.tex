@@ -1,0 +1,450 @@
+% ============================================================================
+% CAPÍTULO 5: RESULTADOS
+% ============================================================================
+% Origen de las cifras (repositorio alpr-edge-node):
+%   Dataset ........ training/prepare_dataset.py -> data/datasets/patentes/summary.json
+%   Entrenamiento .. historial guardado en data/models/patentes_yolo12s.pt
+%   Detección ...... data/models/patentes_yolo12s_test_metrics.json (reproducido el 29-12-2026)
+%   OCR ............ 23 recortes de prueba en data/runs/ocr_prueba (29-12-2026)
+%   Rendimiento .... data/prueba_real.mp4, 25 s por motor (29-12-2026)
+% ============================================================================
+
+\chapter{Resultados}
+\label{cap:resultados}
+
+Este capítulo presenta los resultados obtenidos con el prototipo, siguiendo las métricas y los criterios de aceptación definidos en el Capítulo~\ref{cap:plan_validacion}. Primero se describen el conjunto de datos y el entrenamiento del detector; luego se evalúan la detección, la lectura de patentes y el rendimiento del sistema; y finalmente se exponen las pruebas de software se contrastan los valores alcanzados con los exigidos y se comparan con la literatura.
+
+Salvo las consultas al servidor desplegado (Sección~\ref{sec:api}) y las pruebas con cámara, las mediciones de este capítulo se realizaron en un computador portátil con GPU NVIDIA Quadro P5200, de acuerdo con el alcance de Prototipo de Validación. Además, las últimas pruebas del prototipo se llevaron a cabo en un segundo computador, equipado con una GPU NVIDIA GeForce RTX 5070. Las imágenes utilizadas provienen de conjuntos de datos públicos con patentes chilenas y, en la Sección~\ref{sec:vehiculos_reales}, de videos propios de vehículos reales.
+
+\section{Conjunto de Datos}
+
+El conjunto de datos se construyó combinando tres colecciones publicadas en Roboflow Universe bajo licencia CC BY 4.0: PatentesChile \parencite{patenteschileRoboflow}, Patentes Chile \parencite{delgadilloPatentesChile} y Reconocimiento-Patente \parencite{iclaeReconocimientoPatente}. Las dos primeras contienen patentes chilenas; la tercera, patentes extranjeras que se incorporaron únicamente al entrenamiento para aumentar la variedad de vehículos y escenas. Todas las anotaciones se unificaron en una sola clase, \textit{patente}.
+
+Durante la combinación se aplicaron dos resguardos. Primero, los subconjuntos de validación y prueba incluyen solo las colecciones chilenas, de modo que las métricas reflejen el caso de uso del proyecto. Segundo, se compararon las imágenes mediante una huella perceptual y se descartaron 226 imágenes de entrenamiento casi idénticas a alguna de validación o prueba, para evitar una fuga de datos que inflara los resultados. La Tabla~\ref{tab:dataset} muestra la composición final.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Composición del conjunto de datos (cantidad de imágenes).}
+    \begin{tabular}{|p{5.6cm}|r|r|r|r|}
+        \hline
+        \textbf{Colección} & \textbf{Entrenam.} & \textbf{Validación} & \textbf{Prueba} & \textbf{Total} \\ \hline
+        PatentesChile (versión 6) & 355 & 92 & 42 & 489 \\ \hline
+        Patentes Chile (versión 4) & 717 & 69 & 33 & 819 \\ \hline
+        Reconocimiento-Patente (versión 2) & 3.500 & 0 & 0 & 3.500 \\ \hline
+        \textbf{Total} & \textbf{4.572} & \textbf{161} & \textbf{75} & \textbf{4.808} \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:dataset}
+\end{table}
+
+No todas las imágenes de entrenamiento corresponden a fotografías distintas, ya que dos de las colecciones incluyen aumento de datos (\textit{data augmentation}). En particular, las 717 imágenes de Patentes Chile provienen de 239 fotografías originales, con tres versiones de cada una. Los subconjuntos de validación y prueba de esa colección no contienen imágenes aumentadas.
+
+\section{Entrenamiento del Detector}
+
+El detector se obtuvo ajustando el modelo YOLOv12s preentrenado con el conjunto de datos descrito. La Tabla~\ref{tab:entrenamiento} resume la configuración utilizada.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Configuración del entrenamiento de YOLOv12s.}
+    \begin{tabular}{|p{5cm}|p{8cm}|}
+        \hline
+        \textbf{Parámetro} & \textbf{Valor} \\ \hline
+        Modelo base & YOLOv12s preentrenado (9,2 millones de parámetros) \\ \hline
+        Épocas & 100 \\ \hline
+        Tamaño de imagen & 640 píxeles \\ \hline
+        Tamaño de lote & 16 imágenes \\ \hline
+        Precisión numérica & Mixta (AMP) \\ \hline
+        Equipo & GPU NVIDIA Quadro P5200 \\ \hline
+        Duración & 11,5 horas \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:entrenamiento}
+\end{table}
+
+La Figura~\ref{fig:entrenamiento} muestra la evolución del desempeño sobre el subconjunto de validación. La mayor parte de la mejora ocurre en las primeras 50 épocas; después, el avance es gradual y no se observa una caída sostenida que indique sobreajuste. El mejor modelo corresponde a la época 97, con un mAP@0,5 de 90,5\,\%, un mAP@0,5:0,95 de 73,5\,\%, una precisión de 96,8\,\% y un \textit{recall} de 87,4\,\% en validación. Este es el modelo que utiliza el prototipo.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.92\textwidth]{figuras/resultados_entrenamiento.pdf}}
+    \caption{Evolución del mAP en validación durante el entrenamiento. Los puntos marcan el modelo seleccionado (época 97). Fuente: elaboración propia.}
+    \label{fig:entrenamiento}
+\end{figure}
+
+\section{Detección de Patentes}
+
+La evaluación final se realizó sobre las 75 imágenes de prueba, que contienen 93 patentes anotadas y no participaron en el entrenamiento ni en la selección del modelo. Los resultados se presentan en la Tabla~\ref{tab:deteccion}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Desempeño del detector sobre el conjunto de prueba.}
+    \begin{tabular}{|p{8cm}|r|}
+        \hline
+        \textbf{Métrica} & \textbf{Resultado} \\ \hline
+        mAP@0,5 & 88,0\,\% \\ \hline
+        mAP@0,5:0,95 & 68,9\,\% \\ \hline
+        Precisión & 94,1\,\% \\ \hline
+        \textit{Recall} & 82,8\,\% \\ \hline
+        F1 & 88,1\,\% \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:deteccion}
+\end{table}
+
+En operación, el sistema solo acepta detecciones con una confianza de al menos 0,6. Por ello se midió también el comportamiento con ese umbral, considerando correcta una detección cuando su superposición con la patente anotada (IoU) es de al menos 0,5. El detalle se muestra en la Tabla~\ref{tab:confusion}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Detecciones con el umbral de operación (confianza de 0,6).}
+    \begin{tabular}{|p{8cm}|r|}
+        \hline
+        \textbf{Resultado} & \textbf{Cantidad} \\ \hline
+        Patentes detectadas correctamente & 75 de 93 \\ \hline
+        Patentes no detectadas & 18 de 93 \\ \hline
+        Falsos positivos & 3 de 78 detecciones \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:confusion}
+\end{table}
+
+La proporción de falsos positivos es de 3,8\,\% de las detecciones, equivalente a una precisión de 96,2\,\%, mientras que el \textit{recall} es de 80,6\,\%. El umbral de 0,6 privilegia, por tanto, no confundir otros elementos con una patente, a cambio de omitir algunas. En un control de acceso este compromiso es adecuado: el vehículo permanece frente a la cámara durante muchos cuadros, por lo que una omisión puntual puede compensarse en los siguientes.
+
+\section{Lectura de Patentes (OCR)}
+
+\subsection{Selección del Motor de OCR}
+\label{sec:seleccion_ocr}
+
+La investigación inicial consideró EasyOCR como motor de lectura, por su facilidad de integración y su compatibilidad con equipos de distintas capacidades. Al construir el prototipo se incorporó también PaddleOCR y se compararon ambos en las mismas condiciones, primero sobre recortes individuales y luego sobre video.
+
+Para la primera comparación se tomaron los 59 recortes que el sistema entregó con el umbral de operación sobre las 75 imágenes de prueba. Son menos que las 78 detecciones de la Tabla~\ref{tab:confusion} porque el sistema conserva solo la mejor detección de cada imagen y algunas no tienen ninguna. De ellos se seleccionaron los 23 que muestran una patente chilena de automóvil completa y legible a simple vista, y se transcribió su contenido por inspección visual antes de ejecutar el OCR. Se excluyeron las patentes ilegibles por desenfoque, sobreexposición o baja resolución, las de motocicletas y las extranjeras. La Tabla~\ref{tab:ocr} y la Figura~\ref{fig:ocr} presentan los resultados.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Comparación de los motores de OCR.}
+    \begin{tabular}{|p{6.4cm}|r|r|}
+        \hline
+        \textbf{Medición} & \textbf{PaddleOCR} & \textbf{EasyOCR} \\ \hline
+        \multicolumn{3}{|l|}{\textbf{Recortes de prueba (23 recortes, 138 caracteres)}} \\ \hline
+        Caracteres correctos & 120 (87,0\,\%) & 86 (62,3\,\%) \\ \hline
+        Patentes completas correctas & 17 (73,9\,\%) & 5 (21,7\,\%) \\ \hline
+        \multicolumn{3}{|l|}{\textbf{Video de prueba (umbral de lectura de 0,5)}} \\ \hline
+        Cuadros con patente y lectura de formato válido & 301 de 800 (37,6\,\%) & 60 de 776 (7,7\,\%) \\ \hline
+        Patentes distintas leídas & 19 & 6 \\ \hline
+        Tiempo promedio por lectura & 15,7 ms & 18,8 ms \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:ocr}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.92\textwidth]{figuras/resultados_ocr.pdf}}
+    \caption{Precisión de lectura de cada motor sobre los 23 recortes de prueba. Fuente: elaboración propia.}
+    \label{fig:ocr}
+\end{figure}
+
+Los caracteres correctos se calcularon a partir de la distancia de edición entre el texto leído y el real. En el caso del video, las cifras corresponden a lecturas que cumplen un formato chileno válido y no a aciertos verificados: entre las 19 patentes distintas de PaddleOCR hay dos vehículos leídos de dos maneras, por lo que al menos dos lecturas son erróneas.
+
+A partir de estos resultados se adoptó PaddleOCR como motor principal. EasyOCR se conservó como respaldo: al iniciar, el sistema lee una patente de prueba y, si PaddleOCR no carga o falla esa lectura, cambia automáticamente a EasyOCR. Esto permite ejecutar el prototipo en equipos donde PaddleOCR no es compatible, aunque con menor capacidad de lectura.
+
+\subsection{Umbral de Confianza y Tipos de Error}
+
+Una lectura incorrecta puede ser más grave que una omitida, porque podría asociar un vehículo a otra patente. Por esta razón el sistema aplica dos filtros: exige que el texto cumpla uno de los formatos chilenos y que su confianza sea de al menos 0,9. La Tabla~\ref{tab:umbral_ocr} muestra el efecto del umbral en PaddleOCR.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Efecto del umbral de confianza en PaddleOCR (23 recortes).}
+    \begin{tabular}{|p{5cm}|r|r|r|}
+        \hline
+        \textbf{Umbral} & \textbf{Aceptadas} & \textbf{Correctas} & \textbf{Erróneas} \\ \hline
+        0,5 & 17 & 17 & 0 \\ \hline
+        0,9 (operación) & 6 & 6 & 0 \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:umbral_ocr}
+\end{table}
+
+En estos recortes ninguna lectura aceptada fue errónea. Con el umbral de 0,9 se acepta el 26,1\,\% de las patentes a partir de una sola imagen, por lo que la operación depende de disponer de varios cuadros por vehículo. En el video, este umbral redujo los cuadros con lectura válida a 67 de 561 (11,9\,\%), pero los dos vehículos que con 0,5 se habían leído de dos maneras quedaron con una sola lectura. Este efecto se limita al video evaluado: en las pruebas con cámara (Sección~\ref{sec:pruebas_camara}) sí hubo lecturas distintas de una misma patente.
+
+Las seis patentes que PaddleOCR no leyó por completo aparecen, en su mayoría, en ángulo oblicuo respecto de la cámara. Este resultado respalda la ubicación frontal y a baja altura de las cámaras propuesta en el Capítulo~3.
+
+En cuanto a los formatos, 22 de los 23 recortes corresponden al estándar de 2007 y uno al clásico de 1985, que ambos motores leyeron correctamente. El conjunto de prueba no contiene ejemplos legibles del formato nuevo de cinco letras y un número, por lo que se evaluó por separado con patentes creadas para la prueba. Primero se insertaron patentes simuladas de este formato en seis fotografías de vehículos y se procesaron con el flujo completo: el detector localizó las seis y el OCR leyó correctamente cinco. En la restante confundió el cero final con la letra O, y el validador descartó la lectura por no corresponder a un formato chileno. Luego se realizaron pruebas mediante cámara, que se describen en la Sección~\ref{sec:pruebas_camara}.
+
+\subsection{Prueba con Vehículos Reales}
+\label{sec:vehiculos_reales}
+
+Los recortes anteriores provienen de fotografías tomadas por terceros, con distintos ángulos y una sola imagen por vehículo, por lo que no representan bien el acceso a un estacionamiento. Para acercarse a ese caso, se grabaron videos con un teléfono (1080$\times$1920 píxeles), de día, en la vía pública y en un estacionamiento. En su mayoría, muestran vehículos que se aproximan a la cámara.
+
+Se evaluaron 55 videos, uno por vehículo, con una duración mediana de 4 segundos. La patente real se registró al grabar y se verificó en la imagen. Todos los videos se procesaron completos, con el mismo flujo y los mismos umbrales del Nodo de Borde, y no se excluyó ninguno por su resultado. Otros dos videos, con varios vehículos y sin una patente de referencia, quedaron fuera del cálculo. Como la patente puede asociarse a una persona, los videos se usaron solo para esta prueba, se conservan en el equipo de los autores, no se publican y se eliminarán al concluir la evaluación de este trabajo; el informe no reproduce ninguna de esas patentes. La muestra incluye 51 patentes del estándar de 2007 y cuatro del formato clásico. La Tabla~\ref{tab:vehiculos_reales} presenta los resultados.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \caption{Lectura de patentes en videos de 55 vehículos reales.}
+    \begin{tabular}{|p{7.6cm}|r|r|r|}
+        \hline
+        \textbf{Medición} & \textbf{Aciertos} & \textbf{Tasa} & \textbf{IC 95\,\%} \\ \hline
+        Vehículos con patente detectada & 55 de 55 & 100,0\,\% & 93,5--100,0\,\% \\ \hline
+        \multicolumn{4}{|l|}{\textbf{Lectura con una sola imagen por vehículo}} \\ \hline
+        Cuadro central & 51 de 55 & 92,7\,\% & 82,7--97,1\,\% \\ \hline
+        Cuadro con la mejor detección & 49 de 55 & 89,1\,\% & 78,2--94,9\,\% \\ \hline
+        Primer cuadro con detección & 38 de 55 & 69,1\,\% & 56,0--79,7\,\% \\ \hline
+        \multicolumn{4}{|l|}{\textbf{Paso completo (umbral de lectura de 0,9)}} \\ \hline
+        Patente correcta aceptada al menos una vez & 52 de 55 & 94,5\,\% & 85,1--98,1\,\% \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia. IC 95\,\%: intervalo de confianza del 95\,\% (método de Wilson). El cuadro central es el que ocupa la posición media entre los cuadros con detección de cada video.}
+    \label{tab:vehiculos_reales}
+\end{table}
+
+Con una sola imagen, la lectura correcta fue de 92,7\,\% en el cuadro central y de 89,1\,\% en el de mejor detección, ambas sobre el mínimo de 85\,\%. En el primer cuadro, cuando el vehículo está más lejos, bajó a 69,1\,\%. La diferencia se explica por el tamaño de la patente en la imagen: con menos de 60 píxeles de ancho se leyó bien el 41,6\,\% de los cuadros, y desde 60 píxeles, más del 90\,\%. Considerando los 7.001 cuadros con detección, a cualquier distancia, la tasa fue de 81,9\,\%.
+
+En el paso completo, el sistema aceptó la patente correcta en 52 de los 55 vehículos, con una mediana de 0,17 segundos desde el inicio del video. En los tres restantes ninguna lectura correcta alcanzó la confianza de 0,9, situación que en operación se deriva al operador.
+
+El umbral de 0,9 aceptó 1.275 lecturas: 1.155 de la patente esperada, 110 de otros vehículos visibles en la escena, leídas correctamente, y 10 erróneas (0,8\,\%). Estas últimas aparecieron en cuatro videos, con patentes de 60 píxeles de ancho o menos. De ello se desprenden dos recomendaciones para la instalación: encuadrar un solo vehículo a la vez y descartar las patentes demasiado pequeñas.
+
+\section{Rendimiento del Sistema}
+
+El rendimiento se midió procesando el video de prueba (640$\times$480 píxeles) durante 25 segundos con el flujo completo: extracción del cuadro, detección, lectura, validación de formato y decisión de acceso. De los 637 cuadros procesados, 507 contenían una patente. Los tiempos se presentan en la Tabla~\ref{tab:latencia}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Latencia por etapa con PaddleOCR (milisegundos).}
+    \begin{tabular}{|p{6.5cm}|r|r|r|}
+        \hline
+        \textbf{Etapa} & \textbf{Promedio} & \textbf{Percentil 95} & \textbf{Máximo} \\ \hline
+        Detección (YOLOv12s) & 26,3 & 34,1 & 52,1 \\ \hline
+        Lectura (PaddleOCR) & 15,2 & 19,5 & 28,4 \\ \hline
+        \textbf{Total, cuadros con patente} & \textbf{42,8} & \textbf{52,3} & \textbf{123,7} \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:latencia}
+\end{table}
+
+El tiempo total promedio es menos de la mitad del límite de 100 ms, y solo uno de los 637 cuadros lo superó. La decisión de acceso aporta una fracción despreciable, del orden de microsegundos, porque consulta una copia en memoria de la lista de patentes autorizadas, que se actualiza desde SQLite cada cinco segundos. La escritura de los registros se realiza en un hilo independiente y no retrasa la detección.
+
+En las mismas condiciones, el sistema sostuvo 25,5 cuadros por segundo, por sobre el rango de 10 a 14 establecido en el diseño. Con EasyOCR la tasa fue de 19,7 cuadros por segundo. En una sesión de 40 minutos con cámara web se registraron 16,1 cuadros por segundo, valor limitado por la propia cámara, que entregó 16,7.
+
+\section{Tiempo de Respuesta de la API}
+\label{sec:api}
+
+El tiempo de respuesta de la API del Nodo Central se midió en dos entornos: uno local y el servidor desplegado. El entorno local corresponde al mismo computador portátil, con procesador Intel Xeon E-2186M, con la API y PostgreSQL en contenedores Docker y el cliente en el mismo equipo, por lo que refleja solo el procesamiento del servidor. El servidor desplegado se consultó por internet, con cifrado TLS y a través de la red de Cloudflare. En cada operación se realizaron 100 peticiones, después de diez previas que no se contabilizaron, y en cada ráfaga, 400. Todas las peticiones finalizaron correctamente.
+
+\subsection{Sincronización con el Nodo de Borde}
+
+La Tabla~\ref{tab:api} presenta las operaciones que realiza el Nodo de Borde, medidas en el entorno local con 500 vehículos ficticios.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \caption{Tiempo de respuesta de la sincronización en el entorno local (milisegundos).}
+    \begin{tabular}{|p{5.2cm}|r|r|r|r|r|r|}
+        \hline
+        \textbf{Operación} & \textbf{Mín.} & \textbf{Prom.} & \textbf{p50} & \textbf{p95} & \textbf{p99} & \textbf{Máx.} \\ \hline
+        Descarga de la lista completa & 19,2 & 23,4 & 22,6 & 28,3 & 31,6 & 60,2 \\ \hline
+        Consulta de la lista, sin cambios & 18,2 & 23,3 & 22,1 & 29,9 & 39,5 & 55,4 \\ \hline
+        Reporte de estado del nodo & 17,1 & 21,8 & 20,3 & 27,6 & 53,3 & 62,1 \\ \hline
+        Envío de 1 registro & 14,6 & 17,3 & 16,6 & 22,3 & 23,6 & 25,4 \\ \hline
+        Envío de 50 registros & 44,4 & 55,9 & 54,4 & 66,6 & 77,9 & 124,0 \\ \hline
+        Envío de 200 registros & 139,4 & 165,1 & 162,0 & 194,2 & 208,4 & 249,9 \\ \hline
+        Envío de 500 registros & 337,0 & 389,7 & 386,2 & 463,8 & 509,4 & 513,0 \\ \hline
+        Reenvío de 50 registros duplicados & 36,2 & 46,5 & 44,9 & 60,8 & 61,9 & 78,6 \\ \hline
+        Ráfaga de 20 clientes & 17,7 & 168,8 & 81,5 & 673,3 & 980,8 & 1.320,8 \\ \hline
+        Ráfaga de 50 clientes & 16,2 & 425,8 & 284,4 & 1.295,2 & 1.991,8 & 3.657,2 \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia. p50, p95 y p99: percentiles 50, 95 y 99.}
+    \label{tab:api}
+\end{table}
+
+El envío de un registro, que es el caso habitual cuando pasa un vehículo, tomó 17,3 ms en promedio. El envío en lotes es más eficiente: 500 registros se procesaron en 389,7 ms, es decir, menos de 1 ms por registro. Esto favorece la recuperación después de un corte de red, cuando el nodo transmite sus registros pendientes. Al reenviar repetidamente un mismo lote de 50 registros, la API no creó ningún duplicado.
+
+En las ráfagas, los clientes enviaron registros individuales de forma simultánea. La API atendió cerca de 99 peticiones por segundo con 20 clientes y 93 con 50, sin errores ni bloqueos, aunque el tiempo de espera aumentó: el percentil 95 llegó a 673,3 y 1.295,2 ms, respectivamente. Esta demora no afecta la apertura, porque la decisión de acceso se toma en el Nodo de Borde y el envío es posterior.
+
+\subsection{Comparación entre el Entorno Local y el Servidor Desplegado}
+
+La Tabla~\ref{tab:api_comparacion} compara las consultas del panel administrativo en ambos entornos, con la misma versión del software y los datos iniciales del sistema. En el servidor desplegado solo se realizaron consultas de lectura, para no alterar su información.
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \caption{Tiempo de respuesta del panel en local y en el servidor desplegado (milisegundos).}
+    \begin{tabular}{|p{5.2cm}|r|r|r|r|r|r|}
+        \hline
+        & \multicolumn{3}{c|}{\textbf{Local}} & \multicolumn{3}{c|}{\textbf{Desplegado}} \\ \cline{2-7}
+        \textbf{Consulta} & \textbf{Prom.} & \textbf{p95} & \textbf{p99} & \textbf{Prom.} & \textbf{p95} & \textbf{p99} \\ \hline
+        Indicadores del panel general & 11,7 & 15,3 & 16,6 & 128,7 & 141,7 & 146,2 \\ \hline
+        Historial de accesos & 7,9 & 10,3 & 11,5 & 123,0 & 128,0 & 129,6 \\ \hline
+        Listado de funcionarios & 8,9 & 11,2 & 12,1 & 125,5 & 130,7 & 141,7 \\ \hline
+        Ráfaga de 20 clientes & 143,8 & 326,2 & 620,5 & 144,9 & 199,9 & 269,8 \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia. La ráfaga consulta los indicadores del panel general.}
+    \label{tab:api_comparacion}
+\end{table}
+
+En las consultas individuales, el servidor desplegado agregó cerca de 117 ms al promedio local. Como la diferencia es casi igual en las tres consultas, se atribuye principalmente al trayecto por internet y no al procesamiento, aunque los equipos no son idénticos. Aun así, el promedio se mantuvo bajo 130 ms. En la ráfaga de 20 clientes, ambos entornos entregaron promedios similares, de 143,8 y 144,9 ms. Estos resultados respaldan la decisión de validar las patentes en el borde: una consulta remota por cada vehículo sumaría por sí sola más de 100 ms, el límite definido para todo el proceso.
+
+\section{Pruebas Funcionales con Cámara}
+\label{sec:pruebas_camara}
+
+Se probó el prototipo con una cámara en vivo, en el computador con GPU NVIDIA GeForce RTX 5070, mostrando frente a ella imágenes de patentes en la pantalla de un teléfono. El objetivo fue comprobar el funcionamiento conjunto del Nodo de Borde y el Nodo Central, desde la captura hasta el registro en el panel administrativo.
+
+La Figura~\ref{fig:evidencia_nodo} muestra la lectura de una patente de formato clásico y su autorización por el Nodo de Borde, vistas en la Interfaz de Demostración, con un tiempo de procesamiento de 60 ms y el nodo sincronizado con la central. La Figura~\ref{fig:evidencia_panel} corresponde a una sesión anterior y presenta los accesos que el Nodo Central recibió desde el Nodo de Borde, entre ellos uno de la misma patente, a las 01:37:23. El panel muestra también el aviso ``Sin salida previa'' en los vehículos que registran entradas consecutivas. El Anexo~\ref{anexo:evidencias} reúne las demás capturas.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.92\textwidth]{figuras/evidencia_nodo_borde.png}}
+    \caption{Lectura y autorización de una patente, vista en la Interfaz de Demostración. Fuente: elaboración propia.}
+    \label{fig:evidencia_nodo}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.92\textwidth]{figuras/evidencia_panel_general.png}}
+    \caption{Accesos recibidos desde el Nodo de Borde en el panel del Nodo Central. Fuente: elaboración propia.}
+    \label{fig:evidencia_panel}
+\end{figure}
+
+También se probaron mediante cámara patentes creadas con el formato nuevo, de cinco letras y un número. El sistema las leyó correctamente, en un caso con una confianza de 96\,\% y un procesamiento de 67 ms, y denegó el acceso porque no estaban autorizadas. En la misma sesión hubo intentos sin lectura válida y una lectura equivocada en la primera letra, un segundo antes de la correcta. Esta comprobación fue de carácter funcional: no se contabilizaron los intentos, por lo que no se informa una tasa de acierto.
+
+El Nodo Central recibe además el estado de cada cámara. En la Figura~\ref{fig:evidencia_salud} del Anexo~\ref{anexo:evidencias}, el tiempo total informado es de 30 ms en la entrada y de 18 ms en la salida, con 25,1 y 29,9 cuadros por segundo, respectivamente. Todos los valores mencionados están bajo el límite de 100 ms. Son valores instantáneos, tomados en momentos distintos, y no promedios comparables con los de la Tabla~\ref{tab:latencia}.
+
+Las pruebas con cámara mostraron también que el umbral de confianza reduce las lecturas equivocadas, pero no las elimina. La patente DY2444 se leyó en distintos momentos como DY2424, DY2442 y DY2744. Como ninguno de esos textos estaba autorizado, el acceso se denegó en todos los casos, y la patente se autorizó cuando la lectura fue correcta.
+
+\section{Pruebas de Software}
+
+El Nodo de Borde cuenta con 85 pruebas automáticas, distribuidas según la Tabla~\ref{tab:pruebas}. En la última ejecución, 84 finalizaron correctamente y una se omitió, porque verifica rutas sin caracteres especiales y no es aplicable al equipo utilizado.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Pruebas automáticas del Nodo de Borde.}
+    \begin{tabular}{|p{10.5cm}|r|}
+        \hline
+        \textbf{Área evaluada} & \textbf{Pruebas} \\ \hline
+        Escenarios de falla (cámara, base de datos, configuración, OCR) & 19 \\ \hline
+        Sincronización con el Nodo Central & 13 \\ \hline
+        Pasos de entrada y salida & 11 \\ \hline
+        Persistencia local en SQLite & 10 \\ \hline
+        Validación de formatos de patente & 8 \\ \hline
+        Interfaz de programación (API) local & 8 \\ \hline
+        Vehículos sin lectura válida & 6 \\ \hline
+        Decisión de acceso & 5 \\ \hline
+        Carga de patentes autorizadas y rutas de modelos & 5 \\ \hline
+        \textbf{Total} & \textbf{85} \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:pruebas}
+\end{table}
+
+Además, se revisaron sistemáticamente los escenarios en que el nodo podía fallar en la portería, y se corrigieron 18. Entre los más relevantes se encuentran los siguientes:
+
+\begin{itemize}
+    \item \textbf{Base de datos no disponible:} los registros que no se pueden guardar permanecen en memoria y se reintentan cada cinco segundos, sin duplicarse.
+    \item \textbf{Pérdida de la cámara:} la captura se reconecta automáticamente sin detener el sistema.
+    \item \textbf{Patente no legible:} si un vehículo permanece tres segundos sin una lectura válida, el Nodo de Borde genera un aviso, visible en la Interfaz de Demostración, y el operador gestiona la apertura manual desde el Nodo Central.
+    \item \textbf{Lectura repetida:} tras un paso autorizado, las cámaras de entrada y salida ignoran la misma patente durante 120 segundos. Así se evita que la cámara de salida registre a un vehículo que acaba de ingresar.
+    \item \textbf{Doble entrada:} si un vehículo sale mientras el sistema está caído y luego vuelve a ingresar, se le concede el acceso y el registro queda marcado con la observación \texttt{SALIDA\_NO\_REGISTRADA}. El sistema no genera una salida artificial, dado que desconoce la hora en que ocurrió.
+\end{itemize}
+
+\section{Contraste con los Criterios de Aceptación}
+
+La Tabla~\ref{tab:contraste} compara los resultados con los criterios definidos en la Tabla~\ref{tab:criterios}.
+
+\begin{table}[H]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \caption{Cumplimiento de los criterios de aceptación.}
+    \begin{tabular}{|p{4.6cm}|r|r|r|p{2.7cm}|}
+        \hline
+        \textbf{Métrica} & \textbf{Mínimo} & \textbf{Objetivo} & \textbf{Obtenido} & \textbf{Resultado} \\ \hline
+        mAP@0,5 & $\geq$ 80\,\% & $\geq$ 90\,\% & 88,0\,\% & Cumple mínimo \\ \hline
+        Precisión & $\geq$ 85\,\% & $\geq$ 92\,\% & 94,1\,\% & Cumple objetivo \\ \hline
+        \textit{Recall} & $\geq$ 80\,\% & $\geq$ 88\,\% & 82,8\,\% & Cumple mínimo \\ \hline
+        F1 & $\geq$ 82\,\% & $\geq$ 90\,\% & 88,1\,\% & Cumple mínimo \\ \hline
+        Lectura correcta (una imagen), recortes públicos & $\geq$ 85\,\% & $\geq$ 90\,\% & 73,9\,\% & No cumple \\ \hline
+        Lectura correcta (una imagen), vehículos reales & $\geq$ 85\,\% & $\geq$ 90\,\% & 92,7\,\% & Cumple objetivo \\ \hline
+        Latencia de detección & < 40 ms & < 30 ms & 26,3 ms & Cumple objetivo \\ \hline
+        Latencia de OCR & < 50 ms & < 40 ms & 15,2 ms & Cumple objetivo \\ \hline
+        Latencia total & < 100 ms & < 80 ms & 42,8 ms & Cumple objetivo \\ \hline
+        Cuadros por segundo & $\geq$ 10 & $\geq$ 14 & 25,5 & Cumple objetivo \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:contraste}
+\end{table}
+
+El sistema cumple ocho de los nueve criterios, incluidos todos los de rendimiento, y el noveno, la lectura correcta a partir de una sola imagen, depende de la muestra. Con los recortes públicos se leyeron 17 de 23 patentes (73,9\,\%), bajo el mínimo. Son fotografías de terceros, varias de ellas oblicuas, y con tan pocos casos el intervalo de confianza del 95\,\% abarca de 53,5 a 87,5\,\%. Con los videos de vehículos reales, más cercanos al uso previsto, se leyeron 51 de 55 (92,7\,\%), sobre el objetivo de 90\,\%.
+
+Este segundo resultado debe tomarse con cautela: el límite inferior de su intervalo, 82,7\,\%, queda bajo el mínimo, y la tasa varía según el cuadro que se elija. En operación el sistema no depende de una sola imagen, y al considerar el paso completo aceptó la patente correcta en el 94,5\,\% de los vehículos. Los casos sin lectura se derivan al operador.
+
+\section{Comparación con la Literatura}
+\label{sec:comparacion_literatura}
+
+La Tabla~\ref{tab:literatura} contrasta el detector con el estudio de \textcite{buleuDeepLearningBasedSystem2025a}, el más cercano a este trabajo: también ajusta YOLOv12s, utiliza PaddleOCR y evalúa la detección sobre 75 imágenes de prueba.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Detección de patentes con YOLOv12s en ambos trabajos.}
+    \begin{tabular}{|p{5cm}|r|r|}
+        \hline
+        \textbf{Métrica} & \textbf{Buleu et al. (2025)} & \textbf{Este trabajo} \\ \hline
+        Precisión & 99,6\,\% & 94,1\,\% \\ \hline
+        \textit{Recall} & 96,1\,\% & 82,8\,\% \\ \hline
+        F1 & 97,8\,\% & 88,1\,\% \\ \hline
+        mAP@0,5:0,95 & 77,6\,\% & 68,9\,\% \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia a partir de \textcite{buleuDeepLearningBasedSystem2025a}.}
+    \label{tab:literatura}
+\end{table}
+
+Los valores de este trabajo son menores, en especial el \textit{recall}. La comparación es solo referencial, porque cada estudio utilizó imágenes distintas. Ese trabajo reunió y etiquetó sus propias fotografías de vehículos rumanos, mientras que aquí se combinaron colecciones de terceros, con distintos criterios de captura, y la mayor parte del entrenamiento corresponde a patentes extranjeras. Es posible que esta diferencia explique parte de la brecha, aunque no se comprobó por separado. En los videos de vehículos reales, donde la patente aparece en muchos cuadros, se detectó en los 55 casos.
+
+Respecto de la lectura, ese estudio no informa una tasa de acierto. \textcite{suhartoComparativeEvaluationYOLObased2025} obtuvieron, con YOLOv11n y EasyOCR, una similitud promedio de 0,85 entre el texto leído y el real. En este trabajo, PaddleOCR leyó correctamente el 87,0\,\% de los caracteres en los recortes públicos y el 95,8\,\% en el cuadro central de los videos. Son métricas parecidas, pero no idénticas. Por último, \textcite{ammarMultiStageDeepLearningBasedVehicle2023} mostraron que aprovechar varios cuadros mejora la lectura frente al uso de imágenes aisladas, lo que respalda evaluar el paso completo del vehículo.
+
+\section{Alcance de los Resultados}
+
+Al interpretar estos resultados se deben considerar las siguientes limitaciones:
+
+\begin{itemize}
+    \item \textbf{Tamaño de la muestra:} la prueba comprende 75 imágenes para la detección y, para la lectura, 23 recortes de 22 vehículos distintos y videos de otros 55. Las tasas de lectura deben entenderse como estimaciones, con los intervalos de confianza indicados.
+    \item \textbf{Origen de las imágenes:} se utilizaron conjuntos de datos públicos con patentes chilenas y videos propios, grabados con un teléfono en lugares distintos del Campus Ñuñoa. El video de prueba de rendimiento se elaboró a partir de imágenes de los mismos conjuntos de datos, por lo que es útil para medir tiempos y comparar motores, pero no reproduce el tránsito real de la portería.
+    \item \textbf{Iluminación y formatos:} las imágenes públicas no están clasificadas por condición de luz, los videos propios se grabaron de día y casi todas las patentes legibles corresponden al estándar de 2007. No fue posible, por tanto, informar resultados separados por horario ni por formato. El formato nuevo se probó solo con patentes creadas para ese fin.
+    \item \textbf{Patentes verdes:} ninguna de las dos muestras cuenta con ejemplos identificados, por lo que se simularon tiñendo de verde las patentes, en tres tonos. La lectura no cambió: 17 de 23 recortes correctos en todos los casos. La detección, en cambio, bajó de 75 a entre 67 y 43 de 93 patentes, según el tono y la forma de teñirlas. Parte de la baja se debe al oscurecimiento de la placa, ya que con un gris de igual luminosidad también disminuyó, aunque menos. El resultado es una simulación, pero indica que conviene incorporar patentes verdes reales al entrenamiento.
+    \item \textbf{Equipo:} los tiempos promedio corresponden al computador utilizado y a un solo flujo de video. El diseño propuesto atiende dos cámaras con un mismo equipo, por lo que la carga será mayor. El rendimiento en una NVIDIA Jetson Orin Nano deberá medirse, con ambas cámaras, cuando se disponga del dispositivo.
+    \item \textbf{Sincronización:} los envíos del nodo se midieron en un entorno local, sin el retardo de internet, y los clientes simultáneos fueron simulados. En el servidor desplegado se midieron solo consultas del panel. El intercambio con un nodo real se comprobó de forma funcional.
+\end{itemize}

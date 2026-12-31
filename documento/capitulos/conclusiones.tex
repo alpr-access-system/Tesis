@@ -17,20 +17,42 @@
 % --- Introducción a las conclusiones ---
 % Presenta un breve balance general sobre la ejecución del proyecto...
 
-\section*{Cumplimiento de Objetivos (Fase de Diseño y Formulación)}
+El objetivo general consistió en validar la viabilidad técnica y operativa de un sistema de control de acceso vehicular automatizado mediante un prototipo funcional. El prototipo construido detecta patentes, las lee, decide el acceso localmente y comunica cada paso a un panel administrativo. Las pruebas respaldan la viabilidad técnica: se cumplieron ocho de los nueve criterios de aceptación, y el noveno, la lectura de la patente con una sola imagen, se alcanzó con vehículos reales, aunque no con los recortes públicos. La viabilidad operativa deberá confirmarse con una prueba en la portería.
 
-El desarrollo de esta primera etapa del proyecto (Trabajo de Título 1) ha permitido cumplir satisfactoriamente con los objetivos de investigación, formulación y diseño estructural. Se analizó exhaustivamente el estado del arte de las tecnologías de visión computacional (destacando a YOLOv12s por su eficiencia paramétrica) y se definió una arquitectura de software descentralizada (\textit{Edge-Cloud}) capaz de operar de manera autónoma y resiliente (\textit{Offline-First}). Adicionalmente, el estudio de factibilidad económica comprobó categóricamente la viabilidad financiera de la iniciativa, arrojando indicadores altamente positivos (VAN > \$5.8M CLP, TIR 59,47\%) que validan la adopción de este sistema en la Universidad Tecnológica Metropolitana.
+\section*{Cumplimiento de los Objetivos Específicos}
+
+\begin{itemize}
+    \item \textbf{Análisis del estado del arte:} La revisión permitió seleccionar YOLOv12s como detector e identificar los motores de lectura por comparar. La elección inicial de EasyOCR se modificó a partir de la evidencia: PaddleOCR leyó correctamente 17 de 23 patentes de prueba, contra 5 de EasyOCR.
+    \item \textbf{Diseño de la arquitectura:} Se diseñó e implementó una arquitectura de dos nodos. El de borde decide con su propia base de datos, por lo que puede operar sin internet, y sincroniza los registros con el Nodo Central. La latencia total promedio fue de 42,8 ms, menos de la mitad del límite de 100 ms.
+    \item \textbf{Entrenamiento y validación del modelo:} El detector se entrenó con 4.572 imágenes y alcanzó un mAP@0,5 de 88,0\,\%, una precisión de 94,1\,\% y un \textit{recall} de 82,8\,\% sobre las imágenes de prueba. El sistema admite los tres formatos vigentes para automóviles, aunque el más reciente se comprobó solo con patentes creadas para la prueba. La lectura completa de la patente a partir de una sola imagen fue de 73,9\,\% en 23 recortes públicos, bajo el mínimo de 85\,\%, y de 92,7\,\% en videos de 55 vehículos reales. Al considerar el paso completo, el sistema aceptó la patente correcta en el 94,5\,\% de esos vehículos.
+    \item \textbf{Implementación de la plataforma web:} Se desarrolló el panel administrativo del Nodo Central, que gestiona funcionarios, vehículos, historial y aperturas manuales. Para simular el flujo de la portería se construyó además una Interfaz de Demostración, que integra el video de la cámara. Las pruebas con cámara mostraron que un acceso leído en el borde aparece en el panel.
+\end{itemize}
+
+El estudio económico complementa estos resultados, con un VAN de \$5.898.595 CLP, una TIR de 59,47\,\% y un periodo de recuperación de 1,55 años, calculados para la instalación física propuesta.
 
 \section*{Aportes y Contribuciones}
 
-El principal aporte práctico de esta fase es el diseño de una "Arquitectura de Referencia" basada en el concepto de \textit{Retrofit} tecnológico, demostrando que es posible modernizar infraestructuras institucionales heredadas (como portones correderos manuales) dotándolas de inteligencia artificial en el borde, sin incurrir en obras civiles millonarias ni el reemplazo de la maquinaria existente. 
+El principal aporte práctico es una solución de tipo \textit{Retrofit}, que incorpora inteligencia artificial a un portón existente sin reemplazar su maquinaria. El trabajo desarrolla y valida el software de ambos nodos, y propone el diseño de la infraestructura necesaria para su instalación.
 
-A nivel científico-académico, la propuesta cubre un vacío investigativo reciente de gran relevancia. Tal como se documentó en el marco teórico, autores como Buleu et al. (2025) validaron el estado del arte de YOLOv12 para patentes utilizando hardware de computación personal (laptops de alto rendimiento), dejando explícitamente el despliegue optimizado en dispositivos de borde (\textit{Edge}) como trabajo futuro. Este proyecto ejecuta directamente esa propuesta futura, uniendo la precisión de YOLOv12s con la latencia ultrabaja del paradigma perimetral (Hardware Jetson y TensorRT), sentando un precedente valioso para aplicaciones de inferencia ligera en tiempo real.
+Un segundo aporte es la resolución de situaciones propias de una portería con dos cámaras, como la doble lectura de un vehículo que ingresa, las salidas no registradas por un corte de energía y las patentes que no se pueden leer.
+
+En el ámbito académico, \textcite{buleuDeepLearningBasedSystem2025a} validaron YOLOv12 en computadores personales y dejaron como trabajo futuro su despliegue en dispositivos de borde. Este proyecto se encamina en esa dirección: desarrolla un sistema de extremo a extremo, evaluado en un computador personal, que sirve de base para su migración a una NVIDIA Jetson. Dado el alcance definido, el rendimiento en ese dispositivo no fue comprobado.
 
 \section*{Limitaciones de la Solución}
 
-La limitación técnica principal inherente al alcance de este proyecto radica en su naturaleza de Prototipo de Validación en software (\textit{Proof of Concept}). Si bien el diseño teórico contempla la instalación física de una placa de hardware acelerado (Jetson Orin Nano) y cámaras industriales en la intemperie, el desarrollo se enmarcará en un entorno simulado de computadora personal (PC). Asimismo, las restricciones físicas de la normativa de tránsito chilena impiden funcionalmente la detección automatizada de motocicletas mediante cámaras frontales, derivando esta casuística al sistema manual preexistente.
+La validación se realizó en computadores personales, con imágenes públicas, patentes mostradas a la cámara y videos grabados de día fuera del campus, y los tiempos promedio corresponden a un solo flujo de video, por lo que la validación no representa por completo el tránsito de la portería ni el efecto de la iluminación. Las muestras de lectura son acotadas, de 23 recortes y 55 vehículos. Con el umbral de operación de 0,9, el sistema aceptó solo 6 de los 23 recortes (26,1\,\%), de modo que depende de disponer de varios cuadros por vehículo. La lectura disminuye además cuando la patente se ve muy pequeña. Las patentes verdes se evaluaron solo mediante una simulación, en la que la lectura se mantuvo, pero la detección disminuyó.
 
-\section*{Trabajos Futuros (Fase de Desarrollo y Pruebas)}
+El portón se simula en la Interfaz de Demostración y el prototipo no comprueba la presencia de un vehículo, de modo que acepta una patente mostrada en papel o en un teléfono. En las pruebas con cámara y con vehículos reales se observaron además lecturas equivocadas con alta confianza, lo que indica que el umbral reduce los errores, pero no los elimina. El sistema tampoco administra los cupos del estacionamiento ni considera motocicletas, que carecen de patente delantera.
 
-Habiendo validado la arquitectura técnica y la rentabilidad financiera, el trabajo futuro inmediato (correspondiente al Trabajo de Título 2) se centrará en la ejecución práctica del cronograma establecido. Las siguientes etapas abarcan: (1) la configuración de entornos y captura fotográfica en terreno para conformar el dataset de patentes chilenas; (2) el entrenamiento empírico del modelo YOLOv12s integrado con EasyOCR; (3) el desarrollo del backend centralizado y la interfaz web local; y (4) la ejecución de pruebas de estrés, evaluación de latencia e índices de precisión de detección (mAP), con el fin de entregar el artefacto de software funcional y plenamente integrado.
+\section*{Trabajos Futuros}
+
+A partir de lo anterior, se proponen las siguientes líneas de continuidad:
+
+\begin{enumerate}
+    \item \textbf{Migración a una Jetson Orin Nano:} compilar el modelo con TensorRT y medir su latencia y estabilidad en operación continua con dos cámaras, sin la Interfaz de Demostración y con el aviso de patente no legible transmitido al Nodo Central.
+    \item \textbf{Prueba en la portería:} instalar las cámaras en el Campus Ñuñoa y evaluar la lectura en distintos horarios y con los tres formatos, y compararla con el reconocimiento integrado en la cámara.
+    \item \textbf{Mejora de la lectura:} combinar los resultados de varios cuadros mediante votación temporal, descartar las patentes demasiado pequeñas y ampliar las imágenes de entrenamiento chilenas, incluidas patentes verdes.
+    \item \textbf{Protección contra la suplantación:} incorporar un sensor de presencia y verificar que la patente corresponda al vehículo registrado.
+    \item \textbf{Administración institucional:} incorporar la carga masiva de funcionarios y la exportación de reportes.
+    \item \textbf{Escalamiento:} validar la operación simultánea de varios portones o campus.
+\end{enumerate}

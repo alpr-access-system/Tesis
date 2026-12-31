@@ -25,8 +25,7 @@
 \chapter{Marco Teórico}
 
 % --- Párrafo introductorio del capítulo ---
-% [PENDIENTE: Breve introducción que presente el propósito y la organización
-% de este capítulo al lector.]
+Este capítulo reúne los fundamentos que sustentan las decisiones de diseño del proyecto. Primero se describen los sistemas ALPR y su evolución. Luego se comparan los modelos de detección de objetos y los motores de reconocimiento de caracteres, junto con el hardware que permite ejecutarlos en el borde. Después se revisan las técnicas para enfrentar condiciones ambientales adversas y mantener la consistencia entre cuadros de video. Por último, se presenta el contexto normativo y operacional chileno. La revisión describe el estado del arte; las técnicas efectivamente incorporadas al prototipo se detallan en el Capítulo~3.
 
 
 % ============================================================================
@@ -255,8 +254,8 @@ convoluciones), el cual combina características de alto nivel con flujos de gra
 optimizados, permitiendo al modelo aprender representaciones ricas con una menor 
 densidad paramétrica 
 \parencite{mobeenRealTimeAutomaticLicense2026, YOLOv10VsYOLOv82025}. 
-Esta capacidad de representar detalles de grano fino hace de YOLOv8s un candidato ideal 
-para el prototipo UTEM, asegurando la detección de placas bajo condiciones ruidosas.
+Esta capacidad de representar detalles de grano fino convirtió a YOLOv8 en 
+una referencia frecuente para la detección de placas.
 
 \textbf{YOLOv10}: Revolucionó el despliegue en el borde mediante la implementación de 
 la Doble Asignación Consistente durante el entrenamiento. Este mecanismo emplea 
@@ -266,7 +265,7 @@ Máximos (NMS-free)
 \parencite{PDFRealTimeLicense2026, YOLOv8VsYOLOv102025, YOLOv10VsYOLOv82025}. 
 Al eliminar el cuello de botella del NMS, que tradicionalmente se ejecuta en CPU, 
 YOLOv10 logra una latencia predecible y una eficiencia superior en dispositivos embebidos, 
-manteniendo precisiones de hasta 99.16\,\% en escenarios de tráfico denso 
+manteniendo precisiones de hasta 99,16\,\% en escenarios de tráfico denso 
 \parencite{meesadAdvancedDeepLearning2025a}.
 
 \textbf{YOLOv11 y YOLOv12}: Representan la integración de mecanismos de atención espacial 
@@ -274,9 +273,7 @@ interna. YOLOv12, lanzado en febrero de 2025, emplea arquitecturas centradas en 
 de largo alcance, lo que le permite ``limpiar'' el mapa de características y enfocarse en la 
 placa incluso ante fondos complejos o degradaciones climáticas 
 \parencite{buleuDeepLearningBasedSystem2025a, suhartoComparativeEvaluationYOLObased2025}. 
-Resultados experimentales demuestran que YOLOv12 logra un incremento del 2.3\,\% en 
-precisión sobre la v11, estableciendo la frontera actual de exactitud para sistemas 
-inteligentes de transporte \parencite{buleuDeepLearningBasedSystem2025a}.
+En un estudio con patentes rumanas, YOLOv12 logró un incremento de 2,3\,\% en la precisión de detección respecto de YOLOv11 \parencite{buleuDeepLearningBasedSystem2025a}.
 
 \textbf{YOLOv26}: La iteración más reciente (enero 2026) se enfoca en el dominio de la 
 inferencia por CPU, logrando ser un 43\,\% más rápida que generaciones previas. Esto se 
@@ -287,8 +284,7 @@ procesadores de bajo costo
 Además, introduce el optimizador MuSGD, inspirado en los paradigmas de estabilidad de los 
 grandes modelos de lenguaje, garantizando que el entrenamiento sea resiliente ante la 
 escasez de datos reales \parencite{YOLOv8VsYOLOv102025, YOLOv10VsYOLOv82025}. 
-Esta arquitectura representa el estándar de ``futuro asegurado'' para el prototipo propuesto 
-en esta investigación.
+Por su reciente publicación, se considera una alternativa por evaluar en trabajos futuros.
 
 \subsection{Arquitecturas de Detección Alternativas}
 
@@ -299,9 +295,9 @@ ventajas específicas según el entorno de despliegue:
 extractor de características (\textit{Backbone}) como Inception V2, logra una precisión 
 superior en la detección de patrones visuales extremadamente finos 
 \parencite{kuyunsaDeepLearningEnhancedAutomatic2025}. 
-Sin embargo, su naturaleza secuencial impone una latencia elevada (aprox. 4.5 ms/imagen 
-en GPUs de alto rendimiento), lo que la hace inviable para el control de acceso en tiempo 
-real sobre hardware de bajo costo como el que se validará en el Campus Ñuñoa 
+Sin embargo, su procesamiento en dos etapas exige más cómputo que el de los detectores de una 
+sola etapa, lo que la hace menos adecuada para un nodo de borde con recursos limitados, como el 
+considerado para el Campus Ñuñoa 
 \parencite{meesadAdvancedDeepLearning2025a, swatiEfficientDeepLearning2024}.
 
 \textbf{EfficientDet-D0}: Desarrollada para maximizar la eficiencia paramétrica mediante 
@@ -401,7 +397,7 @@ CRNN con decodificador CTC \parencite{kuyunsaDeepLearningEnhancedAutomatic2025, 
 Si bien exhibe una alta robustez ante tipografías complejas y placas deterioradas, su 
 carga computacional en entornos carentes de aceleración gráfica es crítica. Su ejecución en CPU 
 apenas alcanza 8 lecturas por minuto, mostrando niveles de confianza altamente oscilatorios 
-(promedio de 0.41) en secuencias de video real
+(promedio de 0,41) en secuencias de video real
 \parencite{mobeenRealTimeAutomaticLicense2026, xuDeepLearningAlgorithms2026c}.
 No obstante, su acoplamiento con detectores de la familia YOLO se encuentra documentado en
 \textit{pipelines} ALPR de tiempo real, donde la placa recortada por el detector es
@@ -412,18 +408,16 @@ posicional de la patente \parencite{mobeenRealTimeAutomaticLicense2026}.
 Posicionado como un pipeline de grado industrial, integra el algoritmo de binarización 
 DBNet con el modelo de reconocimiento SVTR basado en Transformers 
 \parencite{buleuDeepLearningBasedSystem2025a, xuDeepLearningAlgorithms2026c}. 
-Es el motor más rápido y preciso documentado, logrando procesar hasta 120 lecturas por 
-minuto (en GPU) y alcanzando precisiones del 99.6\,\% al integrarse con versiones recientes 
-de YOLO \parencite{buleuDeepLearningBasedSystem2025a, xuDeepLearningAlgorithms2026c}. 
+En la comparación de \textcite{xuDeepLearningAlgorithms2026c} fue el motor más rápido, con hasta 120 lecturas por minuto en GPU, y \textcite{buleuDeepLearningBasedSystem2025a} lo integraron con YOLOv12 en un sistema completo. Estas tasas dependen del equipo y de la configuración de cada estudio, por lo que en este trabajo ambos motores se midieron en las mismas condiciones (Sección~\ref{sec:seleccion_ocr}). 
 Su manejo eficiente de texto ruidoso y placas oblicuas lo establece como la alternativa 
 de código abierto predominante para aplicaciones ALPR \parencite{xuDeepLearningAlgorithms2026c}.
 
 \textbf{Impacto en Hardware de Borde}: 
-Para el prototipo UTEM, la NVIDIA Jetson Nano emerge como la plataforma ideal, aprovechando 
-sus 128 núcleos CUDA para optimizar arquitecturas como PaddleOCR mediante TensorRT. 
-La cuantización del modelo a enteros de 8 bits (INT8) garantiza tasas superiores a los 
-14 FPS, satisfaciendo la cuota de latencia de 100\,ms exigida para sistemas de barrera 
-automatizada \parencite{sonnaraEfficientRealtimeLicense2025, swatiEfficientDeepLearning2024, xuDeepLearningAlgorithms2026c}. 
+La literatura documenta que, en una NVIDIA Jetson Nano, la optimización mediante TensorRT y la 
+cuantización a enteros de 8 bits (INT8) permiten superar los 14 FPS, dentro del límite de 
+100\,ms exigido para sistemas de barrera automatizada \parencite{sonnaraEfficientRealtimeLicense2025, swatiEfficientDeepLearning2024, xuDeepLearningAlgorithms2026c}. 
+Para la instalación en el Campus Ñuñoa se seleccionó la Jetson Orin Nano, de una generación posterior 
+de la misma familia, cuya justificación se presenta en el Capítulo~3. 
 En contraste, la utilización de una Raspberry Pi convencional requeriría forzosamente la 
 integración de un acelerador NPU dedicado (como el Hailo-8L) para evitar que el cuello 
 de botella de inferencia por CPU impida una operación fluida 
@@ -481,6 +475,7 @@ Para viabilizar el uso de placas como la Raspberry Pi en tareas de inferencia pe
 resulta imperativa la incorporación de Unidades de Procesamiento Neuronal (NPU) externas, 
 como el módulo AI HAT+ basado en chips Hailo-8L \parencite{oluwaseyiComparativeAnalysisYOLOv52025}. 
 Arquitectónicamente, estas NPUs están optimizadas para los flujos de datos de redes neuronales, 
+ejecutando cálculos matriciales con una eficiencia energética (TOPS por Watt) muy superior 
 a la de una CPU convencional \parencite{oluwaseyiComparativeAnalysisYOLOv52025, xuDeepLearningAlgorithms2026c}.
 
 \subsection{Dimensionamiento del Modelo y Selección de Arquitectura}
@@ -491,12 +486,12 @@ Para resolver esta limitación, la estrategia imperante en la industria es el us
 
 Otra ventaja crítica de las variantes ligeras es su viabilidad en la fase de entrenamiento. Los modelos compactos demandan sustancialmente menos memoria de video (VRAM), lo que permite a los desarrolladores y estudiantes entrenar modelos del estado del arte utilizando hardware de grado consumidor o servicios en la nube de acceso libre, democratizando el desarrollo sin requerir clusters de alto costo \parencite{YOLOv10VsYOLOv82025}.
 
-\textbf{Veredicto Arquitectónico para el Proyecto UTEM}: 
-El análisis cruzado de la infraestructura de hardware y los modelos de visión artificial determina que la solución de grado industrial óptima es la integración de la arquitectura \textbf{NVIDIA Jetson} con el modelo \textbf{YOLOv12s}. 
-En primer lugar, la exigencia de un entorno operativo sin cuellos de botella favorece categóricamente la paralelización masiva de las GPUs (128 núcleos CUDA) frente a la ejecución secuencial de micro-ordenadores sin aceleración gráfica \parencite{ammarMultiStageDeepLearningBasedVehicle2023}. En segundo lugar, evaluando la evolución de la familia YOLO, la literatura demuestra que YOLOv12 supera a iteraciones previas al incorporar mecanismos de atención espacial que elevan la precisión a un 99.6\,\% \parencite{buleuDeepLearningBasedSystem2025a}. 
-Adicionalmente, bajo el ecosistema Jetson, se recomienda la adopción de la variante \textit{Small} (s) sobre la \textit{Nano} (n). La aceleración por GPU, sumada a la compilación mediante TensorRT, permite procesar los parámetros adicionales de YOLOv12s sin exceder el presupuesto estricto de 100 ms, habilitando tasas de procesamiento de entre 14 y 30 FPS \parencite{sonnaraEfficientRealtimeLicense2025, meesadAdvancedDeepLearning2025a}. Esta sinergia establece el balance definitivo entre eficiencia paramétrica, resiliencia ante distorsiones y latencia operativa, consolidándose como la arquitectura idónea para este sistema de control de acceso.
+\textbf{Selección para el Proyecto UTEM}: 
+El análisis cruzado de la infraestructura de hardware y los modelos de visión artificial indica que una solución adecuada es la integración de una \textbf{NVIDIA Jetson Orin Nano} con el modelo \textbf{YOLOv12s}. 
+En primer lugar, la exigencia de un entorno operativo sin cuellos de botella favorece la paralelización de las GPUs frente a la ejecución secuencial de micro-ordenadores sin aceleración gráfica \parencite{ammarMultiStageDeepLearningBasedVehicle2023}. En segundo lugar, los modelos YOLO localizan los objetos en una sola pasada, lo que favorece la operación en tiempo real, y pueden ajustarse a partir de pesos preentrenados con un conjunto de imágenes acotado. Evaluando la evolución de la familia YOLO, \textcite{buleuDeepLearningBasedSystem2025a} reportan que YOLOv12, que incorpora mecanismos de atención, superó a YOLOv11 en la detección de patentes, con una precisión de 99,6\,\% sobre su propio conjunto de prueba. 
+Adicionalmente, bajo el ecosistema Jetson, se recomienda la adopción de la variante \textit{Small} (s) sobre la \textit{Nano} (n). Se espera que la aceleración por GPU, sumada a la compilación mediante TensorRT, permita procesar los parámetros adicionales de YOLOv12s dentro del presupuesto de 100 ms. Como referencia, la literatura reporta 14 FPS en una Jetson Nano \parencite{sonnaraEfficientRealtimeLicense2025} y 17,1 FPS en una Jetson Xavier AGX \parencite{ammarMultiStageDeepLearningBasedVehicle2023}, con otros modelos. Esta combinación ofrece un equilibrio adecuado entre precisión, tamaño del modelo y latencia para el sistema propuesto.
 
-Cabe destacar el aporte investigativo de esta decisión arquitectónica. En la revisión exhaustiva de la literatura reciente, Buleu et al. \parencite{buleuDeepLearningBasedSystem2025a} validaron el estado del arte de YOLOv12 para patentes utilizando hardware de computación personal (laptops de alto rendimiento), dejando explícitamente el despliegue optimizado en dispositivos de borde (\textit{Edge}) como trabajo futuro. Por su parte, autores como Sonnara et al. \parencite{sonnaraEfficientRealtimeLicense2025} y Ammar et al. \parencite{ammarMultiStageDeepLearningBasedVehicle2023} consolidaron la arquitectura Jetson optimizada mediante TensorRT como el estándar definitivo para la inferencia de latencia ultrabaja en el perimetral. Al integrar ambas vertientes tecnológicas ---el estado del arte en precisión (YOLOv12s) con el estándar \textit{Enterprise} de aceleración periférica (Jetson+TensorRT)---, la presente propuesta no solo cumple con los rigurosos requerimientos del Campus Ñuñoa, sino que ejecuta directamente el vacío investigativo demandado por la literatura científica reciente.
+Cabe destacar el aporte investigativo de esta decisión arquitectónica. En la revisión exhaustiva de la literatura reciente, Buleu et al. \parencite{buleuDeepLearningBasedSystem2025a} validaron el estado del arte de YOLOv12 para patentes utilizando hardware de computación personal (laptops de alto rendimiento), dejando explícitamente el despliegue optimizado en dispositivos de borde (\textit{Edge}) como trabajo futuro. Por su parte, autores como Sonnara et al. \parencite{sonnaraEfficientRealtimeLicense2025} y Ammar et al. \parencite{ammarMultiStageDeepLearningBasedVehicle2023} consolidaron la arquitectura Jetson optimizada mediante TensorRT como una alternativa probada para la inferencia de baja latencia en el borde. Al integrar ambas vertientes tecnológicas ---el estado del arte en precisión (YOLOv12s) con la aceleración en el borde (Jetson y TensorRT)---, la presente propuesta aporta una base para abordar ese trabajo pendiente: un sistema de extremo a extremo, validado en un computador personal y diseñado para migrar a una Jetson. La medición de su rendimiento en ese dispositivo queda como trabajo futuro.
 
 \subsection{Técnicas de Compilación y Cuantización}
 
@@ -514,19 +509,17 @@ de Kullback-Leibler (KL) para minimizar la distorsión estadística de los datos
 
 \textbf{Beneficios en Memoria y Aceleración de Inferencia}: 
 La transición de FP32 a INT8 reduce la huella del modelo en disco y RAM en un factor 
-de hasta 4x. En contextos operativos, modelos ALPR con un peso inicial de 37 MB logran 
-comprimirse a 11 MB al ser cuantizados a 16 bits, un factor crítico para microordenadores 
-con recursos limitados (e.g., los 4 GB de RAM de la Jetson Nano) 
+de hasta 4x. Con 16 bits, la reducción es de aproximadamente la mitad. Este ahorro es relevante para equipos con recursos limitados (por ejemplo, los 4 GB de RAM de la Jetson Nano) 
 \parencite{sonnaraEfficientRealtimeLicense2025, swatiEfficientDeepLearning2024}. 
 A nivel de ejecución, el menor tamaño de los datos disminuye drásticamente el ancho de 
 banda requerido para las transferencias de memoria. Además, el hardware moderno incorpora 
 instrucciones SIMD que permiten procesar múltiples operaciones INT8 en un único ciclo de 
-reloj, posibilitando aceleraciones de inferencia de hasta 4.6x 
+reloj, posibilitando aceleraciones de inferencia de hasta 4,6x 
 \parencite{ammarMultiStageDeepLearningBasedVehicle2023, sonnaraEfficientRealtimeLicense2025}.
 
 \textbf{Rol de Motores de Optimización}: 
 La eficiencia en el despliegue requiere de compiladores especializados. 
-TensorRT, por ejemplo, ejecuta una "fusión de capas" (\textit{Layer \& Tensor Fusion}), 
+TensorRT, por ejemplo, ejecuta una ``fusión de capas'' (\textit{Layer \& Tensor Fusion}), 
 combinando operaciones de convolución, sesgo y activación en un único \textit{kernel} de 
 cómputo, lo que mitiga las ineficientes transferencias de datos en memoria 
 \parencite{ammarMultiStageDeepLearningBasedVehicle2023, sonnaraEfficientRealtimeLicense2025}. 
@@ -538,8 +531,8 @@ móviles \parencite{swatiEfficientDeepLearning2024}.
 Pese a la compresión numérica, la literatura empírica demuestra que la pérdida de 
 precisión media (mAP) es marginal cuando se emplean técnicas de calibración rigurosas. 
 En evaluaciones del modelo Light-Edge optimizado mediante Torch-TensorRT a INT8, se 
-reportó un incremento de velocidad de 3.1 FPS a 14.2 FPS, incurriendo en una penalización 
-de apenas 0.4 puntos porcentuales en mAP respecto al modelo FP32 base 
+reportó un incremento de velocidad de 3,1 FPS a 14,2 FPS, incurriendo en una penalización 
+de apenas 0,4 puntos porcentuales en mAP respecto al modelo FP32 base 
 \parencite{sonnaraEfficientRealtimeLicense2025}. 
 Esto evidencia que la cuantización no es una concesión comprometedora, sino la técnica 
 habilitadora que hace factible el funcionamiento de arquitecturas de \textit{Deep Learning} 
@@ -554,15 +547,12 @@ en escenarios comerciales de borde
 
 El despliegue de un sistema ALPR en exteriores, como las porterías vehiculares del 
 Campus Ñuñoa, somete a los algoritmos a una drástica variabilidad ambiental. 
-Garantizar la resiliencia del sistema ante escenarios estocásticos (fluctuaciones 
-lumínicas, sombras dinámicas y precipitaciones) requiere la integración de módulos 
-especializados a lo largo de todo el flujo de procesamiento.
+La literatura propone distintas técnicas para enfrentar fluctuaciones lumínicas, sombras y precipitaciones, que se revisan a continuación. Las que se incorporaron al prototipo, y las que se descartaron, se indican en el Capítulo~\ref{cap:desarrollo}.
 
 \subsection{Técnicas de Preprocesamiento Crítico}
 
 Aunque las arquitecturas de aprendizaje profundo poseen una capacidad intrínseca para 
-la extracción autónoma de características, el preprocesamiento de la imagen sigue 
-siendo una etapa indispensable. Depurar las variaciones estocásticas antes de la 
+la extracción autónoma de características, la literatura documenta técnicas de preprocesamiento de la imagen que pueden complementarlas. Depurar las variaciones estocásticas antes de la 
 inferencia reduce la complejidad requerida en el \textit{backbone} de la red, 
 aliviando significativamente la carga computacional en los dispositivos de borde 
 \parencite{kuyunsaDeepLearningEnhancedAutomatic2025, xiongLicensePlateRecognition2026}.
@@ -573,20 +563,14 @@ evita que valores extremos dominen el cálculo de los pesos, acelerando la conve
 del descenso de gradiente \parencite{kuyunsaDeepLearningEnhancedAutomatic2025}. 
 Por otra parte, para el manejo de sombras o deslumbramiento severo, la Ecualización 
 de Histograma Adaptativa Limitada por Contraste (CLAHE) demuestra superioridad sobre la 
-ecualización global. Al operar mediante regiones localizadas (\textit{tiles}), CLAHE 
-optimiza el contraste sin amplificar el ruido en zonas homogéneas, permitiendo que 
-detectores como YOLOv11n aíslen la placa con mayor fiabilidad 
-\parencite{suhartoComparativeEvaluationYOLObased2025}.
+ecualización global. Al operar mediante regiones localizadas (\textit{tiles}), CLAHE optimiza el contraste sin amplificar el ruido en zonas homogéneas. Su beneficio, sin embargo, no está asegurado: \textcite{suhartoComparativeEvaluationYOLObased2025} obtuvieron una exactitud menor con imágenes procesadas que con las originales, tanto en YOLOv10n como en YOLOv11n.
 
 Para la atenuación de ruido visual sin comprometer la morfología alfanumérica, la 
 literatura prioriza los Filtros Bilaterales sobre el filtrado Gaussiano tradicional. 
 Esta técnica logra suavizar el granulado digital mientras preserva los bordes de alta 
 frecuencia, evitando confusiones semánticas en la etapa OCR (e.g., confundir una ``B'' 
 con un ``8'') \parencite{kuyunsaDeepLearningEnhancedAutomatic2025, xiongLicensePlateRecognition2026}. 
-Finalmente, transformaciones como la conversión a escala de grises seguida de una 
-binarización de Otsu maximizan la dicotomía entre fondo y texto, reduciendo drásticamente 
-la dimensionalidad de los datos de entrada 
-\parencite{kuyunsaDeepLearningEnhancedAutomatic2025, suhartoComparativeEvaluationYOLObased2025}.
+Finalmente, transformaciones como la conversión a escala de grises seguida de una binarización de Otsu buscan aumentar la dicotomía entre fondo y texto, y reducir la dimensionalidad de los datos de entrada \parencite{kuyunsaDeepLearningEnhancedAutomatic2025}.
 
 \subsection{Módulos de Mejora Dinámica: Restauración y Adaptación}
 
@@ -742,10 +726,8 @@ procesamiento clásico sufren drásticas caídas de precisión ante cambios repe
 contraste \parencite{xuDeepLearningAlgorithms2026c}.
 
 Para absorber esta diversidad normativa sin comprometer la eficacia, resulta imperativo 
-el uso de modelos de \textit{Deep Learning} como YOLOv8 \parencite{oluwaseyiComparativeAnalysisYOLOv52025, mobeenRealTimeAutomaticLicense2026}. 
-Esta arquitectura extrae características jerárquicas que son invariantes al color del 
-fondo, asegurando que el control de acceso de la universidad sea inclusivo ante las 
-nuevas tecnologías vehiculares \parencite{larocaAdvancingMultinationalLicense2025}. 
+el uso de modelos de \textit{Deep Learning} de la familia YOLO \parencite{oluwaseyiComparativeAnalysisYOLOv52025, mobeenRealTimeAutomaticLicense2026}. 
+Estas arquitecturas extraen características jerárquicas menos dependientes del color del fondo que los métodos clásicos \parencite{larocaAdvancingMultinationalLicense2025}, aunque su desempeño sigue condicionado por los ejemplos vistos durante el entrenamiento. El efecto del fondo verde sobre el prototipo se analiza en el Capítulo~\ref{cap:resultados}. 
 Cabe destacar que, dado que las cámaras de portería efectúan un escaneo frontal, 
 el sistema excluye inherentemente a las motocicletas, las cuales por normativa chilena 
 solo portan placa trasera. Del mismo modo, se excluyen vehículos de carga y emergencia 
@@ -773,5 +755,11 @@ sustituye la falta de métricas del modelo manual vigente, permitiendo auditorí
 posteriores y facilitando la planificación estratégica de la capacidad del 
 estacionamiento \parencite{kumarAutomaticNumberPlate2026}. Además, en cumplimiento con 
 la Ley 19.628 sobre Protección de la Vida Privada \parencite{nacionalBibliotecaCongresoNacional1999}, 
-el procesamiento íntegro en el borde (sin envío de secuencias de video a la nube) garantiza la 
+el procesamiento íntegro en el borde (sin envío de secuencias de video a la nube) favorece la 
 confidencialidad de los datos vehiculares de la comunidad universitaria.
+
+Este marco fue modernizado por la Ley 21.719, publicada el 13 de diciembre de 2024, que regula la protección 
+y el tratamiento de los datos personales y crea la Agencia de Protección de Datos Personales, y cuya entrada en 
+vigencia fue fijada para el 15 de octubre de 2027 por la Ley 21.855 \parencite{ley21719, ley21855}. La patente, al estar asociada a un funcionario identificable, debe tratarse 
+como un dato personal. Por ello, el diseño limita la información que se almacena en la portería a la estrictamente 
+necesaria para verificar el acceso.

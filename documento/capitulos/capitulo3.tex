@@ -7,18 +7,20 @@
 % ============================================================================
 
 \chapter{Desarrollo de la Solución}
+\label{cap:desarrollo}
 
 % --- Introducción al capítulo ---
-Este capítulo detalla la arquitectura de software propuesta para el sistema de control de acceso vehicular de la Universidad Tecnológica Metropolitana, Sede Campus Ñuñoa. Dado el requerimiento de alta disponibilidad y la estricta restricción de baja latencia ($<100$ ms) para la lectura de patentes, la solución se diseña bajo un paradigma de computación distribuida. 
+Este capítulo detalla la arquitectura y el desarrollo del sistema de control de acceso vehicular de la Universidad Tecnológica Metropolitana, Sede Campus Ñuñoa. Dado el requerimiento de alta disponibilidad y la estricta restricción de baja latencia ($<100$ ms) para la lectura de patentes, la solución se diseña bajo un paradigma de computación distribuida. 
 
-A continuación, se describen los dos nodos principales que componen el ecosistema: la plataforma de gestión centralizada (alojada en la nube) y el prototipo de inferencia local (ejecutado en el borde o \textit{Edge}), así como los mecanismos lógicos de sincronización de datos entre ambos. Cabe destacar que, al encontrarse el proyecto en la fase de propuesta, el diseño descrito a continuación representa la arquitectura teórica y el andamiaje lógico que guiará la implementación técnica del sistema en etapas posteriores de desarrollo.
+A continuación, se describen los dos nodos principales que componen el ecosistema: la plataforma de gestión centralizada (alojada en un servidor remoto, denominado Nube en este informe) y el Nodo de Borde (\textit{Edge}), que reconoce las patentes de forma local, así como los mecanismos lógicos de sincronización de datos entre ambos. El software de ambos nodos se implementó como prototipo, mientras que la infraestructura física de la portería se presenta como diseño de referencia para una futura instalación.
 
 \section{Aclaración de Alcance Arquitectónico}
 
-Previo a detallar los componentes tecnológicos de la solución, es imperativo establecer una diferenciación conceptual entre el diseño teórico proyectado y el entregable material de esta investigación:
+Previo a detallar los componentes tecnológicos de la solución, es imperativo establecer una diferenciación conceptual entre el diseño de referencia y el entregable material de este trabajo:
 \begin{itemize}
     \item \textbf{Arquitectura de Referencia:} Corresponde al diseño a escala industrial (descrito en este capítulo) que contempla una red estructurada en la Nube y nodos físicos de hardware embebido (como NVIDIA Jetson) instalados en la portería del Campus.
-    \item \textbf{Prototipo de Validación:} Corresponde a la implementación material acotada de este Trabajo de Título. Para validar la viabilidad lógica de la Arquitectura de Referencia y el rendimiento del modelo YOLOv12s, el sistema se construirá íntegramente en software y será simulado localmente en una computadora personal (PC), emulando el comportamiento del nodo de borde sin requerir instalación de hardware institucional en esta etapa.
+    \item \textbf{Prototipo de Validación:} Corresponde a la implementación material acotada de este Trabajo de Título. Para validar la viabilidad lógica de la Arquitectura de Referencia y el rendimiento del modelo YOLOv12s, el sistema se construyó íntegramente en software y se ejecutó en un computador personal con GPU, que cumple el papel del Nodo de Borde sin requerir la instalación de hardware en el campus.
+    \item \textbf{Interfaz de Demostración:} Corresponde a la pantalla local que acompaña al prototipo. Permite observar lo que el Nodo de Borde realiza internamente, desde la captura hasta la decisión, pero no forma parte de él ni se requiere en la instalación. En operación, el personal interactúa únicamente con el panel web del Nodo Central.
 \end{itemize}
 
 \section{Arquitectura General (Topología Distribuida)}
@@ -27,13 +29,15 @@ Para aislar la carga de procesamiento computacional continuo (que exige la red n
 
 \begin{itemize}
     \item \textbf{Nodo Central (Nube):} Encargado de la gestión administrativa institucional. Aloja el panel de control web principal y la base de datos maestra donde residen todos los registros históricos de acceso y usuarios.
-    \item \textbf{Nodo de Borde (Edge / Prototipo Local):} Encargado exclusivamente de la captura de video en tiempo real, la inferencia de Inteligencia Artificial (YOLOv12s apoyado por EasyOCR) y la validación de ingreso. Está diseñado para operar localmente en la portería (simulado en PC para efectos de este prototipo) con el fin de garantizar tiempos de respuesta críticos sin depender de una conexión a internet constante.
+    \item \textbf{Nodo de Borde (Edge):} Encargado exclusivamente de la captura de video en tiempo real, la inferencia de Inteligencia Artificial (YOLOv12s junto a un motor de OCR) y la validación de ingreso. Está diseñado para operar localmente en la portería (en este prototipo, sobre un PC) con el fin de garantizar tiempos de respuesta críticos sin depender de una conexión a internet constante.
 \end{itemize}
+
+La Figura~\ref{fig:c1_contexto} presenta el sistema en su contexto, junto con los actores y el equipamiento con que se relaciona.
 
 \vspace{1cm}
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
+\fbox{\begin{tikzpicture}[
     node distance=2.5cm and 2cm,
     box/.style={rectangle, draw=black, thick, fill=blue!10, text width=3.5cm, align=center, rounded corners, minimum height=1.5cm},
     user/.style={circle, draw=black, thick, fill=green!10, text width=2.2cm, align=center, minimum height=2.2cm},
@@ -51,8 +55,8 @@ Para aislar la carga de procesamiento computacional continuo (que exige la red n
 \draw[->, thick, >=stealth] (vehiculo) -- node[anchor=east, font=\scriptsize] {Se aproxima (Video)} (sistema);
 \draw[->, thick, >=stealth] (sistema) -- node[anchor=south, font=\scriptsize] {Abre/Cierra} (porton);
 
-\end{tikzpicture}
-\caption{Diagrama de Contexto (Nivel 1) del Sistema ALPR.}
+\end{tikzpicture}}
+\caption{Diagrama de Contexto (Nivel 1) del Sistema ALPR. Fuente: elaboración propia.}
 \label{fig:c1_contexto}
 \end{figure}
 
@@ -61,7 +65,7 @@ Al profundizar un nivel más en la arquitectura, la separación lógica entre am
 \vspace{1cm}
 \begin{figure}[H]
 \centering
-\resizebox{\textwidth}{!}{
+\fbox{\resizebox{0.96\textwidth}{!}{
 \begin{tikzpicture}[
     node distance=1.5cm and 2cm,
     layer/.style={rectangle, draw=blue, thick, fill=blue!5, text width=4cm, align=center, minimum height=1.2cm},
@@ -89,11 +93,11 @@ Al profundizar un nivel más en la arquitectura, la separación lógica entre am
 \draw[->, thick, >=stealth] (edge) -- node[anchor=south, font=\scriptsize] {Lee/Escribe} (sqlite);
 
 % Sincronización
-\draw[<->, thick, >=stealth, dashed] (api) -- node[anchor=east, font=\scriptsize] {Sincronización Asíncrona} (edge);
+\draw[<->, thick, >=stealth, dashed] (api) -- node[anchor=east, font=\scriptsize] {WSS y REST} (edge);
 
 \end{tikzpicture}
-}
-\caption{Diagrama de Contenedores (Nivel 2) separando Nube y Borde.}
+}}
+\caption{Diagrama de Contenedores (Nivel 2) separando Nube y Borde. Fuente: elaboración propia.}
 \label{fig:c2_contenedores}
 \end{figure}
 
@@ -101,96 +105,165 @@ Al profundizar un nivel más en la arquitectura, la separación lógica entre am
 
 \section{Nodo Central (Plataforma Administrativa)}
 
-El Nodo Central constituye el corazón administrativo del sistema. Está diseñado para ser desplegado en un servidor virtualizado (nube), garantizando disponibilidad ininterrumpida para el personal autorizado desde cualquier dispositivo con navegador web. Su arquitectura se compone de tres capas lógicas:
+El Nodo Central constituye el corazón administrativo del sistema. En el prototipo se desplegó en un servidor propio, administrado por el equipo, mediante contenedores Docker gestionados con Coolify. Traefik dirige las peticiones a cada servicio, Nginx sirve la interfaz web y el acceso desde internet se realiza por HTTPS a través de la red de Cloudflare. Así, el personal puede utilizarlo desde cualquier dispositivo con navegador. En este informe, el término Nube se refiere a este servidor remoto, accesible por internet, y no a un proveedor comercial en particular. Su arquitectura se compone de tres capas lógicas:
 
 \subsection{Frontend: Interfaz Web Administrativa}
-Se estructurará como una aplicación web de tipo SPA (\textit{Single Page Application}) construida con React y TypeScript. Esta interfaz proporcionará los módulos necesarios para que administradores y personal de conserjería puedan gestionar los perfiles de los funcionarios, matricular vehículos (asociando sus respectivas placas patentes) y visualizar en formato de tabla o gráfico los registros históricos de acceso al recinto.
+Se desarrolló como una aplicación web de tipo SPA (\textit{Single Page Application}) construida con React y TypeScript. Sus módulos permiten gestionar los funcionarios, registrar vehículos con sus patentes, consultar el historial de accesos, ordenar una apertura manual y revisar el estado del nodo de borde.
+
+El panel general resume cuatro indicadores: vehículos en el campus, ingresos del día, salidas del día y estado del nodo. La información se actualiza sin recargar la página, mediante eventos enviados por el servidor (\textit{Server-Sent Events}, SSE).
 
 \subsection{Backend: API RESTful Central}
-La lógica de negocio transaccional será expuesta mediante una API REST desarrollada en Python con FastAPI. La elección de este framework se fundamenta en su capacidad nativa para manejar operaciones asíncronas de manera concurrente, lo que permite atender eficientemente múltiples peticiones simultáneas, tales como consultas al registro de ingresos o procesos de alta masiva de patentes.
+La lógica de negocio transaccional se expone mediante una API REST desarrollada en Python con FastAPI. La elección de este framework se fundamenta en su capacidad nativa para manejar operaciones asíncronas de manera concurrente, lo que permite atender eficientemente múltiples peticiones simultáneas, tales como consultas al historial, registros de vehículos y conexiones permanentes con los nodos de borde.
 
 \subsection{Almacenamiento: Base de Datos Maestra}
-Se empleará PostgreSQL como motor de base de datos relacional principal. En esta base de datos se estructurará el modelo entidad-relación del proyecto, el cual mantendrá la integridad referencial entre la identidad de los funcionarios, la vigencia de sus vehículos y un \textit{log} inmutable de todos los accesos validados en el tiempo.
+Se emplea PostgreSQL como motor de base de datos relacional principal. En ella se implementa el modelo entidad-relación del proyecto, que mantiene la integridad referencial entre la identidad de los funcionarios, la vigencia de sus vehículos y un historial de todos los accesos validados en el tiempo.
 
 \section{Nodo de Borde (Edge)}
 
-El Nodo de Borde representa la unidad computacional física que interactúa directamente con el entorno en la portería. El diseño arquitectónico recomienda para este fin hardware embebido con aceleración gráfica, como una NVIDIA Jetson Orin Nano. Sin embargo, para los fines de validación técnica de este estudio, dicho nodo será simulado temporalmente mediante un computador estándar (PC).
+El Nodo de Borde representa la unidad computacional física que interactúa directamente con el entorno en la portería. El diseño arquitectónico recomienda para este fin hardware embebido con aceleración gráfica, como una NVIDIA Jetson Orin Nano. Sin embargo, para los fines de validación técnica de este estudio, dicho nodo se ejecutó en un computador personal con GPU.
 
 \subsection{Pipeline de Inferencia (Backend Local)}
-El núcleo funcional de este nodo es un servicio local de alto rendimiento, orquestado mediante Python. Para cumplir con las estrictas cuotas de latencia exigidas, la ejecución del modelo de IA se optimiza utilizando las bibliotecas y \textit{bindings} de TensorRT (tal como se recomendó en el Marco Teórico), delegando la carga pesada directamente a la GPU. Este servicio ejecuta un ciclo de procesamiento (\textit{loop}) continuo para el análisis de video:
+El núcleo funcional de este nodo es un servicio local de alto rendimiento, orquestado mediante Python. El modelo de detección se ejecuta con PyTorch sobre la GPU, configuración con la que se cumple el límite de latencia en el prototipo. La compilación con TensorRT, descrita en el Marco Teórico, se recomienda para la migración a una NVIDIA Jetson, ya que debe realizarse en el mismo dispositivo de destino. El servicio ejecuta un ciclo de procesamiento (\textit{loop}) continuo para el análisis de video:
 \begin{enumerate}
-    \item \textbf{Captura:} Se obtiene el flujo de video en tiempo real de una cámara IP o circuito cerrado (CCTV) mediante la biblioteca OpenCV.
-    \item \textbf{Preprocesamiento y Detección:} Se aplican filtros de mejora a la imagen y, posteriormente, la red convolucional YOLOv12s detecta y recorta espacialmente la placa patente dentro del encuadre.
-    \item \textbf{Extracción OCR:} El recorte de la patente es procesado por EasyOCR para digitalizar los caracteres alfanuméricos.
-    \item \textbf{Validación Lógica:} El texto digitalizado se contrasta inmediatamente contra la base de datos local para emitir un evento de autorización o denegación de acceso.
+    \item \textbf{Captura:} Se obtiene el flujo de video en tiempo real de una cámara mediante la biblioteca OpenCV. El prototipo admite cámaras web, cámaras IP y archivos de video.
+    \item \textbf{Detección:} La red YOLOv12s detecta y recorta la placa patente dentro del encuadre.
+    \item \textbf{Extracción OCR:} El recorte es procesado por PaddleOCR para digitalizar los caracteres. El recorte se escala a una altura uniforme y se entrega en color. La lectura se acepta solo si alcanza una confianza de 0,9 y cumple uno de los tres formatos de patente chilenos.
+    \item \textbf{Validación Lógica:} El texto se contrasta con la lista de patentes autorizadas para emitir un evento de autorización o denegación. La consulta se realiza sobre una copia en memoria, que se actualiza desde SQLite cada cinco segundos, de modo que la decisión no espera al disco.
 \end{enumerate}
 
-\textbf{Selección del motor OCR para el Prototipo de Validación:} El Marco Teórico identifica a PaddleOCR como el motor de mayor rendimiento documentado, por lo que se mantiene como la alternativa recomendada para la Arquitectura de Referencia sobre NVIDIA Jetson y TensorRT. Para el Prototipo de Validación, en cambio, se adopta EasyOCR en virtud de tres consideraciones. En primer lugar, las limitaciones reportadas por la literatura (baja tasa de lecturas por minuto y confianza oscilante) corresponden a su ejecución en entornos carentes de aceleración gráfica, condición que no aplica al prototipo, el cual se ejecuta sobre un computador con GPU dedicada. En segundo lugar, su integración con detectores YOLO se encuentra documentada en sistemas ALPR de tiempo real que restringen la salida del OCR mediante verificación sintáctica de la patente; este proyecto extrapola dicho principio aplicando un filtro basado en los formatos de patente chilenos antes de consultar la base de datos local. En tercer lugar, EasyOCR opera sobre el mismo \textit{framework} de aprendizaje profundo (PyTorch) que el detector, lo que permite a ambos modelos compartir dependencias y memoria de GPU dentro de un único contenedor, reduciendo la complejidad de integración. Dado que el motor OCR se implementa como un módulo aislado dentro del \textit{pipeline}, esta elección será contrastada empíricamente con PaddleOCR durante el Trabajo de Título II, y podrá ser sustituida sin afectar al resto del sistema si no cumple las métricas de latencia y precisión de lectura definidas en el plan de validación.
+\textbf{Preprocesamiento:} No se aplicaron las técnicas de realce y binarización descritas en el Marco Teórico, como CLAHE, filtros bilaterales u Otsu. Los motores utilizados son redes neuronales que reciben la imagen en color, y la literatura reporta casos en que el procesamiento previo redujo la exactitud \parencite{suhartoComparativeEvaluationYOLObased2025}. Omitirlas mantiene además un flujo más simple y rápido. Su efecto en condiciones de baja iluminación no se evaluó.
 
-\subsection{Visualización en Tiempo Real (Frontend Local)}
-Para propósitos puramente de validación técnica y demostración del prototipo, el sistema de borde integrará una interfaz web ligera. Construida igualmente en React, pero servida de forma local, esta pantalla permitirá a los evaluadores visualizar en vivo el flujo de video procesado, remarcando con cuadros delimitadores (\textit{bounding boxes}) las detecciones de la red neuronal y demostrando la capacidad de inferencia del algoritmo.
+\textbf{Selección del motor de OCR:} El diseño inicial consideró EasyOCR, por tres razones: su integración con detectores YOLO está documentada en sistemas ALPR de tiempo real \parencite{mobeenRealTimeAutomaticLicense2026}, comparte con el detector el \textit{framework} PyTorch y funciona en una mayor variedad de equipos. Sin embargo, durante la construcción del prototipo se incorporó también PaddleOCR y se compararon ambos motores en las mismas condiciones. PaddleOCR leyó correctamente 17 de 23 patentes de prueba, contra 5 de EasyOCR, por lo que se adoptó como motor principal. El detalle se presenta en la Sección~\ref{sec:seleccion_ocr}.
+
+EasyOCR se conservó como alternativa de respaldo, dado que PaddleOCR es más exigente en la compatibilidad de la GPU y sus bibliotecas. Al iniciar, el sistema lee una patente de prueba; si PaddleOCR no carga o falla esa lectura, utiliza EasyOCR automáticamente. El cambio fue posible porque el motor de OCR se diseñó como un módulo independiente del resto del flujo.
+
+\subsection{Control de Pasos Repetidos}
+\label{sec:pasos_repetidos}
+
+Un vehículo permanece varios segundos frente a la cámara y su patente se lee en muchos cuadros. Además, al ingresar, la cámara de salida puede captar la patente trasera e interpretar que el vehículo se retira. Para que cada paso se registre una sola vez, el sistema ignora la misma patente en ambas cámaras durante 120 segundos después de un acceso autorizado.
+
+El Marco Teórico describe técnicas de seguimiento y votación temporal para este fin. En este caso se optó por el margen de tiempo porque los vehículos se detienen de a uno frente al portón, y porque los algoritmos de seguimiento operan sobre una sola cámara y no resuelven la doble lectura entre la entrada y la salida. Como contrapartida, un vehículo que ingresa y desea salir de inmediato debe esperar a que termine el margen, cuyo valor es configurable.
+
+El sistema detecta también las secuencias incompletas. Si un vehículo registra dos entradas seguidas, por ejemplo porque salió durante un corte de energía, se le concede el acceso y el registro queda con la observación \texttt{SALIDA\_NO\_REGISTRADA}. En el caso inverso se utiliza \texttt{ENTRADA\_NO\_REGISTRADA}. No se crea un registro artificial, ya que se desconoce la hora del paso faltante.
+
+\subsection{Interfaz de Demostración}
+\label{sec:interfaz_demostracion}
+El Nodo de Borde funciona como un servicio sin pantalla. Para observar y validar su funcionamiento, el prototipo se acompaña de una interfaz web ligera, construida en React como un programa independiente y ejecutada en el mismo PC. Muestra el video en vivo con la patente detectada, el resultado del último acceso, los datos del vehículo autorizado y las lecturas recientes. También avisa cuando una patente no se puede leer. Es de solo lectura y no interviene en la decisión de acceso, por lo que el Nodo de Borde puede operar sin ella.
+
+En una instalación física esta interfaz no es necesaria: el Nodo de Borde lee y decide, mientras que el Nodo Central, a través de su panel web, concentra la administración de los datos, el historial y las aperturas manuales. Para ello, el aviso de patente no legible, que en el prototipo aparece en la Interfaz de Demostración, debe transmitirse también al Nodo Central.
 
 \subsection{Persistencia Local (Caché \textit{Offline-First})}
-Para lograr la latencia estricta de validación requerida y blindar el sistema ante eventuales caídas de la red institucional, el Nodo de Borde implementará una base de datos local utilizando SQLite. Esta base de datos actuará como un caché de alto rendimiento que almacenará el listado vigente de patentes autorizadas (para consulta rápida) y permitirá al propio sistema registrar de forma automática y local los accesos validados cuando opere sin conexión a internet, con el fin de sincronizarlos posteriormente hacia el nodo central una vez restablecido el enlace (sin requerir ni permitir intervención manual de los conserjes sobre este nodo).
+Para lograr la latencia estricta de validación requerida y blindar el sistema ante eventuales caídas de la red institucional, el Nodo de Borde utiliza una base de datos local SQLite en modo WAL (\textit{Write-Ahead Logging}), que permite leer y escribir de forma concurrente. Esta base almacena el listado vigente de patentes autorizadas, los accesos validados, las aperturas manuales y el último movimiento de cada vehículo. Los registros generados sin conexión a internet se sincronizan posteriormente hacia el nodo central una vez restablecido el enlace (sin requerir ni permitir intervención manual de los conserjes sobre este nodo).
 
 \section{Mecanismo de Sincronización de Nodos}
 
-Dado que la base de datos maestra (PostgreSQL) y la base de datos local de inferencia (SQLite) operan de forma desacoplada, el diseño contempla un mecanismo de sincronización asíncrono para mantener la coherencia de la información:
+Dado que la base de datos maestra (PostgreSQL) y la base de datos local de inferencia (SQLite) operan de forma desacoplada, se implementó un mecanismo de sincronización asíncrono que separa las órdenes de los datos. Un canal de control, basado en una conexión WebSocket segura (WSS) iniciada por el nodo de borde, transmite avisos y comandos; un canal de datos, basado en peticiones REST, transfiere las listas y los registros. Como el borde inicia la conexión, no es necesario abrir puertos de entrada en la red de la universidad.
 
 \begin{itemize}
-    \item \textbf{Sincronización descendente:} Periódicamente, el servicio backend del nodo de borde consultará al nodo central en la nube para descargar e indexar en su SQLite local cualquier alta, baja o modificación ocurrida en la lista de vehículos autorizados.
-    \item \textbf{Sincronización ascendente:} Cada vez que el nodo de borde certifique un acceso vehicular, el sistema almacenará automáticamente el registro (patente, fecha y hora) de forma local. En paralelo, y sin bloquear la barrera de acceso, este registro se enviará al nodo central para engrosar el histórico en PostgreSQL. Si la conexión a internet falla, el nodo local encolará automáticamente los registros en su memoria y los transmitirá en lote una vez restablecido el enlace, asegurando una arquitectura tolerante a fallos de forma transparente para el conserje.
+    \item \textbf{Sincronización descendente:} Cuando cambia la lista de vehículos autorizados, el Nodo Central avisa por el canal de control y el borde descarga la versión vigente. La petición incluye un identificador de versión (\textit{ETag}); si la lista no ha cambiado, el servidor responde sin reenviarla. La nueva lista reemplaza a la anterior en una sola operación.
+    \item \textbf{Sincronización ascendente:} Cada acceso autorizado se guarda primero en SQLite y luego se envía al Nodo Central, sin retrasar la decisión. Si la conexión falla, los registros permanecen pendientes y se transmiten en lotes al restablecerse el enlace. Cada evento posee un identificador único (UUID), por lo que un envío repetido no genera duplicados.
+    \item \textbf{Apertura manual:} La orden emitida desde el panel viaja por el canal de control y vence a los 15 segundos. De este modo, una orden retrasada por un corte de red no abre el portón fuera de contexto.
 \end{itemize}
 
 \section{Modelo de Datos}
 
-El modelo de datos se ha diseñado siguiendo principios de normalización relacional para garantizar la integridad referencial. A nivel macro, la base de datos maestra (PostgreSQL) centraliza la información completa, mientras que la base de datos local (SQLite) mantiene únicamente un subconjunto esencial de datos vigentes (las patentes autorizadas) para optimizar el rendimiento de las consultas en el borde.
+El modelo de datos se ha diseñado siguiendo principios de normalización relacional para garantizar la integridad referencial. A nivel macro, la base de datos maestra (PostgreSQL) centraliza la información completa, mientras que la base de datos local (SQLite) mantiene únicamente un subconjunto esencial de datos vigentes (las patentes autorizadas) para optimizar el rendimiento de las consultas en el borde. La Figura~\ref{fig:modelo_er} muestra las entidades de la base de datos central y sus relaciones.
 
 \vspace{0.5cm}
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[
-    node distance=2cm and 2.5cm,
-    entity/.style={rectangle, draw=black, thick, fill=blue!10, text width=4cm, align=center, rounded corners, minimum height=1.5cm},
-    relation/.style={diamond, draw=black, thick, fill=yellow!20, text width=2cm, align=center, aspect=2}
+\fbox{\begin{tikzpicture}[
+    entity/.style={rectangle, draw=black, thick, fill=blue!10, text width=3.2cm, align=center, rounded corners, minimum height=1.2cm},
+    card/.style={font=\scriptsize, fill=white, inner sep=1.5pt}
 ]
 
-% Entidades
-\node[entity] (usuario) {\textbf{Funcionario}};
-\node[entity, right=of usuario, xshift=2.5cm] (vehiculo) {\textbf{Vehículo}};
-\node[entity, below=of vehiculo, yshift=-1.5cm] (acceso) {\textbf{Registro\_Acceso}};
+\node[entity] (func) at (5.2,0) {\textbf{Funcionario}};
+\node[entity] (vehiculo) at (10.4,0) {\textbf{Vehículo}};
+\node[entity] (nodo) at (0,-3.2) {\textbf{Nodo\_Borde}};
+\node[entity, text width=3.8cm] (acceso) at (7.8,-3.2) {\textbf{Registro\_Acceso}};
 
-% Relaciones intercaladas
-\path (usuario) -- (vehiculo) node[midway, relation] (posee) {Posee};
-\path (vehiculo) -- (acceso) node[midway, relation] (genera) {Genera};
+\draw[thick] (func) -- node[card, pos=0.12, above] {1} node[card, midway, below] {posee} node[card, pos=0.88, above] {N} (vehiculo);
+\draw[thick] (func) -- node[card, pos=0.15] {0..1} node[card, midway] {se asocia a} node[card, pos=0.85] {N} (acceso);
+\draw[thick] (vehiculo) -- node[card, pos=0.15] {0..1} node[card, midway] {genera} node[card, pos=0.85] {N} (acceso);
+\draw[thick] (nodo) -- node[card, pos=0.1, above] {0..1} node[card, midway, below] {informa} node[card, pos=0.9, above] {N} (acceso);
 
-% Conexiones
-\draw[->, thick, >=stealth] (usuario) -- node[above, font=\scriptsize] {1} (posee);
-\draw[->, thick, >=stealth] (posee) -- node[above, font=\scriptsize] {N} (vehiculo);
-\draw[->, thick, >=stealth] (vehiculo) -- node[right, font=\scriptsize] {1} (genera);
-\draw[->, thick, >=stealth] (genera) -- node[right, font=\scriptsize] {N} (acceso);
-
-\end{tikzpicture}
-\caption{Modelo Entidad-Relación conceptual del sistema ALPR.}
+\end{tikzpicture}}
+\caption{Modelo Entidad-Relación de la base de datos central. Fuente: elaboración propia.}
 \label{fig:modelo_er}
 \end{figure}
 
-A nivel de diseño conceptual, las entidades principales son:
+Las entidades principales son:
 \begin{itemize}
-    \item \textbf{Funcionario:} Representa al trabajador de la institución.
-    \item \textbf{Vehículo:} Representa el automóvil autorizado, identificado inequívocamente por su placa patente, el cual pertenece a un funcionario.
-    \item \textbf{Registro\_Acceso:} Tabla transaccional de tipo \textit{log} que guarda el historial exclusivo de los accesos exitosos (fecha y hora) para propósitos de auditoría.
+    \item \textbf{Funcionario:} Representa al trabajador de la institución, con sus datos de identificación y contacto.
+    \item \textbf{Vehículo:} Representa el automóvil autorizado, identificado por su placa patente, el cual pertenece a un funcionario.
+    \item \textbf{Nodo\_Borde:} Identifica cada nodo instalado. Guarda su código, la huella de su clave de acceso, la fecha de su última comunicación y la cantidad de registros pendientes.
+    \item \textbf{Registro\_Acceso:} Historial de accesos. Almacena la patente, la fecha y hora, el sentido (entrada o salida), el origen (lectura automática, apertura manual o contingencia), los niveles de confianza y las observaciones.
 \end{itemize}
+
+El registro de acceso conserva una copia del nombre del funcionario. Si más adelante se elimina al funcionario o su vehículo, el historial se mantiene intacto para efectos de auditoría.
 
 \section{Casos de Uso y Flujos del Sistema}
 
-Para comprender la operatividad del sistema integrado, se definen los tres flujos de trabajo principales que abordan el ciclo de vida completo de la información, desde el empadronamiento hasta el control físico en portería:
+Para comprender la operatividad del sistema integrado, se definen los cinco flujos de trabajo principales que abordan el ciclo de vida completo de la información, desde el empadronamiento hasta el control físico en portería:
 
 \begin{enumerate}
-    \item \textbf{Gestión Administrativa (Alta de Vehículo):} El Administrador institucional ingresa al panel web del Nodo Central. Crea el perfil de un Funcionario e inscribe su vehículo asociado a su placa patente. Esta información se guarda en PostgreSQL. En el siguiente ciclo de sincronización, el Nodo de Borde descarga esta nueva patente y la indexa en su SQLite local, preparándose para leerla.
-    \item \textbf{Inferencia Positiva (Acceso Autorizado):} Un vehículo llega al portón del Campus Ñuñoa. La cámara IP captura el video, el algoritmo YOLOv12s recorta la patente y EasyOCR la convierte a texto (ej. "AB-CD-12"). El script en Python consulta SQLite. Al encontrar la patente en estado activo, el sistema emite el pulso de apertura a la barrera y genera un registro temporal de acceso exitoso. Posteriormente, de forma asíncrona, este evento se envía al Nodo Central para alimentar el historial.
-    \item \textbf{Inferencia Negativa (Acceso Denegado):} Un vehículo no registrado o transeúnte se aproxima al portón. El flujo de captura e inferencia se ejecuta normalmente, pero al consultar SQLite, la patente digitalizada no coincide con ningún registro activo. El sistema simplemente ignora la lectura y no emite señal a la barrera (permanece cerrada). En este escenario, \textbf{no se genera ningún registro en la base de datos} para evitar la saturación del almacenamiento (\textit{storage}) con vehículos ajenos a la institución que circulan por la calle o se detienen temporalmente frente al portón.
+    \item \textbf{Gestión Administrativa (Alta de Vehículo):} El Administrador institucional ingresa al panel web del Nodo Central. Crea el perfil de un Funcionario e inscribe su vehículo asociado a su placa patente. Esta información se guarda en PostgreSQL. El Nodo Central avisa del cambio y el Nodo de Borde descarga la lista actualizada en su SQLite local.
+    \item \textbf{Inferencia Positiva (Acceso Autorizado):} Un vehículo llega al portón del Campus Ñuñoa. La cámara captura el video, YOLOv12s recorta la patente y PaddleOCR la convierte a texto (ej. ``BBCC-11''). Al encontrar la patente en la lista autorizada, el sistema concede el acceso, que en el prototipo se simula en la Interfaz de Demostración, y genera un registro local. Posteriormente, de forma asíncrona, este evento se envía al Nodo Central para alimentar el historial.
+    \item \textbf{Inferencia Negativa (Acceso Denegado):} Un vehículo no registrado o transeúnte se aproxima al portón. El flujo de captura e inferencia se ejecuta normalmente, pero la patente no figura en la lista autorizada. El Nodo de Borde deniega el acceso y el portón permanece cerrado. En este escenario, \textbf{no se genera ningún registro en la base de datos} para evitar la saturación del almacenamiento (\textit{storage}) con vehículos ajenos a la institución que circulan por la calle o se detienen temporalmente frente al portón.
+    \item \textbf{Patente no legible:} Se detecta una patente, pero durante tres segundos no se obtiene una lectura válida, por ejemplo por suciedad o daño. El Nodo de Borde genera un aviso, que en el prototipo se muestra en la Interfaz de Demostración. El operador verifica al conductor y, si corresponde, ordena la apertura desde el Nodo Central.
+    \item \textbf{Apertura Manual:} El operador ordena la apertura desde el panel del Nodo Central, donde puede consignar el motivo, la patente y los datos del responsable. La orden se transmite al Nodo de Borde y el acceso queda en el historial con origen manual.
 \end{enumerate}
+
+\section{Continuidad Operativa y Seguridad}
+
+\subsection{Niveles de Contingencia}
+
+El acceso al campus no puede depender de que todos los componentes estén disponibles. Por ello se definieron tres niveles de operación:
+
+\begin{enumerate}
+    \item \textbf{Automático:} El Nodo de Borde valida las patentes con su base local. Ante la pérdida de internet o la caída del Nodo Central, continúa operando y envía los registros pendientes al recuperar la conexión.
+    \item \textbf{Apertura manual:} Para visitas, patentes ilegibles u otras excepciones, el operador abre el portón desde el Nodo Central y la acción queda registrada.
+    \item \textbf{Contingencia total:} Si ambos nodos dejan de funcionar, se utiliza el control remoto por radiofrecuencia existente, independiente del sistema, junto con una bitácora física.
+\end{enumerate}
+
+Los pasos ocurridos durante una contingencia total pueden incorporarse después al historial, con su fecha y hora reales y el origen \texttt{CONTINGENCIA}. Este registro no acciona el portón y evita dividir la auditoría entre el sistema y el papel. También se evaluó instalar un botón físico conectado al nodo de borde, pero se descartó porque agrega costo y cableado sin identificar la patente ni al responsable.
+
+\subsection{Protección de los Datos}
+
+La protección de los datos se basa en las siguientes medidas:
+
+\begin{itemize}
+    \item \textbf{Minimización en el borde:} La base local contiene la patente, el nombre del propietario y la descripción del vehículo, datos que en el prototipo se muestran en la Interfaz de Demostración. No almacena RUT, correo ni teléfono.
+    \item \textbf{Procesamiento local:} El video se analiza en la portería y no se envía al Nodo Central.
+    \item \textbf{Identificación del nodo:} Cada nodo de borde se identifica con una clave propia. El Nodo Central guarda solo su huella criptográfica (SHA-256), y la comunicación se cifra mediante TLS en el despliegue.
+\end{itemize}
+
+\subsection{Suplantación de Patentes}
+\label{sec:suplantacion}
+
+Una persona podría intentar abrir el portón mostrando una patente autorizada en papel o en un teléfono. El prototipo no distingue este caso, porque utiliza solo la imagen de la patente. La Tabla~\ref{tab:suplantacion} resume las medidas analizadas para una instalación física.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Medidas frente a la suplantación de patentes.}
+    \begin{tabular}{|p{3cm}|p{7.2cm}|p{3cm}|}
+        \hline
+        \textbf{Medida} & \textbf{Funcionamiento} & \textbf{Situación} \\ \hline
+        Sensor de presencia & Una espira inductiva o un radar confirma que hay un vehículo antes de abrir. & Recomendada para la instalación \\ \hline
+        Verificación visual & Se exige que la patente esté dentro de un vehículo detectado y se comparan su tipo y color con los registrados. & Trabajo futuro \\ \hline
+        Control de secuencia & Una segunda entrada sin salida previa genera una observación visible en el panel del Nodo Central. & Implementada como alerta \\ \hline
+        Segundo factor & Se combina la patente con una etiqueta RFID en el parabrisas. & Fuera del alcance \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:suplantacion}
+\end{table}
+
+\section{Adaptación a Otros Estacionamientos}
+
+El sistema puede extenderse a otros campus o recintos con portón. Para ello se instala un nodo de borde en cada acceso, se le asignan un código y una clave, y se registran los funcionarios y vehículos autorizados. El Nodo Central identifica a cada nodo por separado, por lo que el historial indica en qué acceso ocurrió cada paso. Los requisitos físicos son una cámara con vista frontal a la patente, un equipo con aceleración gráfica y un portón cuyo motor admita una señal de apertura externa. La validación se realizó con un solo portón, de modo que la operación simultánea de varios accesos se propone como trabajo futuro.
 
 \section{Diseño de Infraestructura Física y Hardware del Nodo de Borde}
 
@@ -205,26 +278,36 @@ En el marco del diseño físico (\textit{Retrofit}) para el Nodo de Borde, la se
 Atendiendo a esta restricción paramétrica y a los lineamientos de optimización institucional, el diseño estipula el uso del \textbf{NVIDIA Jetson Orin Nano Developer Kit en su versión de 8GB} unificada. Esta elección se fundamenta en los siguientes pilares de diseño:
 
 \begin{enumerate}
-    \item \textbf{Holgura Operativa Segura:} Los 8 GB de RAM proporcionan un entorno holgado que absorbe sobradamente el consumo de la red neuronal (YOLOv12s) operando de forma concurrente sobre dos flujos de video independientes, el motor de reconocimiento óptico (EasyOCR), el sistema operativo base y los microservicios locales en Python, sin riesgo de agotamiento de memoria (\textit{Out Of Memory}). La literatura demuestra que configuraciones de 4 GB son suficientes para flujos individuales; por tanto, escalar a 8 GB garantiza una resiliencia extrema en producción ininterrumpida (24/7) para una arquitectura de doble vía.
-    \item \textbf{Prevención de Sobredimensionamiento (\textit{Overprovisioning}):} Si bien existen en el mercado alternativas de grado industrial superiores, como la variante Jetson Orin NX de 16 GB, su implementación para este caso de uso de doble cámara representa un sobredimensionamiento técnico. Adquirir 16 GB de RAM para una red \textit{Small} implica inmovilizar un capital financiero en recursos de hardware que la aplicación \textit{nunca} llegará a utilizar.
-    \item \textbf{Integridad del Flujo de Caja:} Al seleccionar el modelo de 8GB, se protege el Retorno de Inversión (ROI) y el Valor Actual Neto (VAN) del proyecto, garantizando que los fondos institucionales de la Universidad Tecnológica Metropolitana se inviertan con máxima eficiencia ingenieril y financiera, sin comprometer un milisegundo de rendimiento.
+    \item \textbf{Holgura de Memoria:} La literatura documenta sistemas ALPR sobre equipos de 4 GB con un solo flujo de video. Se estima que 8 GB permiten ejecutar la red neuronal (YOLOv12s) sobre los dos flujos de la portería, junto con PaddleOCR, el sistema operativo y los servicios locales en Python. Esta estimación, al igual que la latencia con dos cámaras simultáneas, debe comprobarse en el dispositivo antes de la instalación.
+    \item \textbf{Prevención de Sobredimensionamiento (\textit{Overprovisioning}):} Si bien existen en el mercado alternativas de grado industrial superiores, como la variante Jetson Orin NX de 16 GB, su implementación para este caso de uso de doble cámara representaría un costo mayor en memoria que, según la estimación anterior, la aplicación no necesitaría. Queda como opción si las pruebas en el dispositivo muestran que 8 GB no bastan.
+    \item \textbf{Costo:} El modelo de 8GB mantiene acotada la inversión inicial, lo que favorece el Valor Actual Neto (VAN) del proyecto.
 \end{enumerate}
 
 \subsection{Justificación Óptica (Cámaras LPR)}
 
-Para abarcar el control de acceso bidireccional (vía de entrada y vía de salida), el diseño estipula la instalación de dos cámaras \textbf{Dahua ITC413-PW4D-IZ1}, equipadas con un lente varifocal de 2.7 a 12 mm. Esta elección se contrapone deliberadamente a variantes de teleobjetivo (como el modelo Z3 de 8 a 32 mm), fundamentado en la topología física del acceso vehicular. 
+Para abarcar el control de acceso bidireccional (vía de entrada y vía de salida), el diseño estipula la instalación de dos cámaras \textbf{Dahua ITC413-PW4D-IZ1}, equipadas con un lente varifocal de 2,7 a 12 mm. Esta elección se contrapone deliberadamente a variantes de teleobjetivo (como el modelo Z3 de 8 a 32 mm), fundamentado en la topología física del acceso vehicular. 
 
-Al tratarse de una portería universitaria donde el vehículo debe detenerse por completo frente a la barrera (velocidad de aproximación inferior a 20 km/h y distancias menores a 10 metros), el lente de 2.7-12 mm ofrece un ángulo de visión amplio (hasta 92$^\circ$) que permite encuadrar perfectamente el carril a corta distancia. Una cámara con lente de teleobjetivo, por el contrario, presentaría un punto ciego (\textit{blind spot}) significativo en proximidad, impidiendo capturar la patente de vehículos detenidos justo frente al portón. Por consiguiente, el uso de ópticas de distancia focal corta (como la variante IZ1 referenciada) resulta ser la alternativa topológicamente idónea y económicamente optimizada para un control de acceso de detención obligatoria.
+Al tratarse de una portería universitaria donde el vehículo debe detenerse por completo frente a la barrera (velocidad de aproximación inferior a 20 km/h y distancias menores a 10 metros), el lente de 2,7-12 mm ofrece un ángulo de visión amplio (hasta 92$^\circ$) que permite encuadrar perfectamente el carril a corta distancia. Una cámara con lente de teleobjetivo, por el contrario, presentaría un punto ciego (\textit{blind spot}) significativo en proximidad, impidiendo capturar la patente de vehículos detenidos justo frente al portón. Por consiguiente, el uso de ópticas de distancia focal corta (como la variante IZ1 referenciada) resulta adecuado para un control de acceso de detención obligatoria.
+
+Las cámaras de esta serie incorporan un reconocimiento de patentes propio y salidas para accionar barreras. En este diseño se utilizan por su óptica, su iluminación infrarroja y su resistencia a la intemperie, mientras que la lectura y la decisión quedan a cargo del Nodo de Borde, por cuatro razones:
+\begin{itemize}
+    \item \textbf{Integración institucional:} el acceso se vincula con los funcionarios, vehículos e historial del Nodo Central.
+    \item \textbf{Reglas propias:} el sistema trata casos de esta portería, como la doble lectura entre las dos cámaras, las salidas no registradas y las contingencias.
+    \item \textbf{Independencia del proveedor:} el software admite cualquier cámara IP, por lo que el equipo puede reemplazarse sin cambiar el sistema.
+    \item \textbf{Control sobre los datos y el modelo:} la universidad define qué información se guarda, y el detector puede reentrenarse con patentes chilenas.
+\end{itemize}
+
+Este trabajo no comparó la precisión del desarrollo propio con la del reconocimiento integrado en la cámara, comparación que se propone para la prueba en la portería. Si el desarrollo propio se utiliza de forma exclusiva, también podrían emplearse cámaras IP convencionales con iluminación infrarroja, de menor costo.
 
 \subsection{Interfaz de Potencia (Relé Optoacoplado)}
 
-Para materializar la apertura física del portón desde la lógica de software, el diseño incorpora un módulo de relé optoacoplado de 1 canal. Este componente se alimenta con los 5V de la placa, pero es operado mediante señales de disparo de 3.3V lógicos, asegurando total compatibilidad con los pines GPIO del procesador sin riesgo de sobretensión. Al existir un único portón de acceso bidireccional, esta configuración de una vía (1 canal con capacidad de corte de 10 Amperes) es suficiente para emitir la señal de apertura. La selección de un componente con aislamiento óptico es un requerimiento de seguridad eléctrica ineludible: al utilizar un haz de luz interno para activar el interruptor mecánico, se aísla galvánicamente el costoso hardware de la Jetson Orin de cualquier potencial pico de voltaje inductivo proveniente del motor del portón. Dado que el sistema actúa únicamente como un "contacto seco" (cerrando un circuito de señalización de bajísimo amperaje hacia la placa controladora), la capacidad de 10A es el estándar óptimo que garantiza fiabilidad sin incurrir en costos injustificados de relés industriales de alta potencia. Físicamente, la conexión de baja tensión entre los bornes del relé (ubicado al interior del gabinete) y la placa controladora del motor se realizará mediante un tendido de \textbf{cable de control paralelo (2x18 AWG)}, protegido por la canalización conduit disponible.
+Para materializar la apertura física del portón desde la lógica de software, el diseño incorpora un módulo de relé optoacoplado de 1 canal. Este componente se alimenta con los 5V de la placa, pero es operado mediante señales de disparo de 3,3V lógicos, compatibles con los pines GPIO del procesador. Al existir un único portón de acceso bidireccional, esta configuración de una vía (1 canal con capacidad de corte de 10 Amperes) es suficiente para emitir la señal de apertura. La selección de un componente con aislamiento óptico es un requerimiento de seguridad eléctrica: al utilizar un haz de luz interno para activar el interruptor mecánico, se aísla galvánicamente el costoso hardware de la Jetson Orin de cualquier potencial pico de voltaje inductivo proveniente del motor del portón. Dado que el sistema actúa únicamente como un ``contacto seco'' (cerrando un circuito de señalización de bajísimo amperaje hacia la placa controladora), la capacidad de 10A es suficiente y evita el costo de relés industriales de mayor potencia. Físicamente, la conexión de baja tensión entre los bornes del relé (ubicado al interior del gabinete) y la placa controladora del motor se realizará mediante un tendido de \textbf{cable de control paralelo (2x18 AWG)}, protegido por la canalización conduit disponible.
 
 Es imperativo destacar que el diseño eléctrico estipula conectar los contactos de este relé en configuración paralela respecto al sistema de apertura manual preexistente (receptor de radiofrecuencia). Esta topología paralela asegura que el portón conserve, en todo momento, su funcionalidad de apertura por control remoto convencional. De esta forma, el sistema ALPR actúa como un accionador complementario, proveyendo un mecanismo de \textit{fallback} o contingencia manual indispensable para dar acceso a motocicletas, vehículos de emergencia o casos especiales excluidos deliberadamente del alcance del modelo de inteligencia artificial.
 
 \subsection{Alojamiento y Protección Ambiental (Gabinete Metálico)}
 
-Para asegurar la viabilidad de la instalación en exteriores y resguardar el hardware computacional, se contempla el uso de un gabinete estanco metálico con certificación IP65. Estratégicamente, este gabinete no se adosará al pedestal de las cámaras, sino que se anclará firmemente al muro perimetral (muro interior del estacionamiento). Esta ubicación aleja el "cerebro" del sistema del portón, mitigando riesgos de sabotaje y facilitando enormemente la canalización de energía eléctrica (220V) desde el interior del edificio. Las dimensiones geométricas seleccionadas (250x200x150 mm) no son arbitrarias, sino que garantizan el holgado acomodo de la NVIDIA Jetson, el Switch PoE y el relé de control sobre la placa de montaje interior. Además, la profundidad de 150 mm provee el espacio necesario para alojar los transformadores de corriente y tomacorrientes sin estrangular el cableado, garantizando el volumen de aire necesario para la correcta disipación térmica pasiva del equipo de cómputo frente a variaciones meteorológicas y protegiéndolo íntegramente de polvo y humedad.
+Para asegurar la viabilidad de la instalación en exteriores y resguardar el hardware computacional, se contempla el uso de un gabinete estanco metálico con certificación IP65. Estratégicamente, este gabinete no se adosará al pedestal de las cámaras, sino que se anclará firmemente al muro perimetral (muro interior del estacionamiento). Esta ubicación aleja el ``cerebro'' del sistema del portón, mitigando riesgos de sabotaje y facilitando enormemente la canalización de energía eléctrica (220V) desde el interior del edificio. Las dimensiones geométricas seleccionadas (250x200x150 mm) se eligieron para alojar la NVIDIA Jetson, el Switch PoE y el relé de control sobre la placa de montaje interior. Además, la profundidad de 150 mm provee el espacio necesario para alojar los transformadores de corriente y tomacorrientes y deja un volumen de aire para la disipación térmica del equipo de cómputo, cuya temperatura de operación deberá verificarse en la instalación.
 
 \subsection{Energización y Red (Switch PoE y Cableado UTP)}
 
@@ -234,8 +317,8 @@ Respecto a la longitud del tendido de red, la topología física exige una canal
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{figuras/distancia_gabinete.png}
-    \caption{Levantamiento espacial de la distancia entre el muro perimetral (ubicación del gabinete) y el área de instalación del pedestal (9,27 m).}
+    \fbox{\includegraphics[width=0.6\textwidth]{figuras/distancia_gabinete.png}}
+    \caption{Levantamiento espacial de la distancia entre el muro perimetral (ubicación del gabinete) y el área de instalación del pedestal (9,27 m). Fuente: elaboración propia sobre imagen de Google Maps.}
     \label{fig:distancia_gabinete}
 \end{figure}
 
@@ -243,10 +326,10 @@ Respecto a la longitud del tendido de red, la topología física exige una canal
 
 Respecto al anclaje y montaje físico, el levantamiento en terreno del pórtico (Campus Ñuñoa) evidenció que la infraestructura preexistente consta de una reja perimetral de barrotes metálicos y un área interior de estacionamiento con superficie de gravilla. Fijar equipamiento óptico directamente sobre esta reja es inviable por la oclusión visual ineludible de los barrotes, la vibración estructural del portón corredero, y el altísimo riesgo de vandalismo hacia el exterior de la calle. Por consiguiente, el diseño estipula la instalación de un único \textbf{pedestal metálico cónico de 3 metros de altura} posicionado estratégicamente por \textit{dentro} del campus. 
 
-Aunque el poste posee una altura estructural de 3 metros, las cámaras LPR se instalarán mediante abrazaderas a una altura media (aprox. 1.2 a 1.5 metros) para garantizar un ángulo de captura óptimo hacia las patentes. Para habilitar una línea de visión despejada a esta altura, se contempla una intervención física consistente en el corte de un recuadro de 20x20 cm en los barrotes de la reja, a modo de ``ventana óptica''.
+Aunque el poste posee una altura estructural de 3 metros, las cámaras LPR se instalarán mediante abrazaderas a una altura media (aprox. 1,2 a 1,5 metros) para garantizar un ángulo de captura óptimo hacia las patentes. Para habilitar una línea de visión despejada a esta altura, se contempla una intervención física consistente en el corte de un recuadro de 20x20 cm en los barrotes de la reja, a modo de ``ventana óptica''.
 
 \subsection{Obra Civil y Canalización Subterránea}
 
-Para asegurar la estabilidad física de esta estructura, el diseño de la obra civil incluye el despeje de la gravilla y el fraguado de un dado de fundación utilizando \textbf{hormigón preparado estructural de grado H20}, el cual fijará firmemente la placa base del pedestal mediante pernos expansivos. Para resolver la conectividad de datos, energía y señalización desde el gabinete perimetral, se tenderá una red de tuberías conduit de PVC subterráneas. Esta canalización contempla dos trayectos estratégicos: la ruta principal hacia el pedestal de las cámaras (con una extensión de 9.27 m) y una derivación que cruza el ancho del acceso vehicular hacia el motor del portón (ubicado en el flanco opuesto a la estructura del gabinete, como se documenta en el \textbf{Anexo~\ref{anexo:fotografias_terreno}}), protegiendo tanto los cables de red UTP Cat6 como el tendido de control del relé. La integridad de esta canalización se garantiza sellando todas sus uniones con adhesivo especial para PVC para prevenir filtraciones de humedad freática, empleando curvas de 90° y coplas que otorgan flexibilidad para sortear obstáculos (raíces o rocas) durante la excavación. 
+Para asegurar la estabilidad física de esta estructura, el diseño de la obra civil incluye el despeje de la gravilla y el fraguado de un dado de fundación utilizando \textbf{hormigón preparado estructural de grado H20}, el cual fijará firmemente la placa base del pedestal mediante pernos expansivos. Para resolver la conectividad de datos, energía y señalización desde el gabinete perimetral, se tenderá una red de tuberías conduit de PVC subterráneas. Esta canalización contempla dos trayectos estratégicos: la ruta principal hacia el pedestal de las cámaras (con una extensión de 9,27 m) y una derivación que cruza el ancho del acceso vehicular hacia el motor del portón (ubicado en el flanco opuesto a la estructura del gabinete, como se documenta en el \textbf{Anexo~\ref{anexo:fotografias_terreno}}), protegiendo tanto los cables de red UTP Cat6 como el tendido de control del relé. La integridad de esta canalización se garantiza sellando todas sus uniones con adhesivo especial para PVC para prevenir filtraciones de humedad freática, empleando curvas de 90° y coplas que otorgan flexibilidad para sortear obstáculos (raíces o rocas) durante la excavación. 
 
 La salida de los cables desde el gabinete metálico hacia el exterior se realiza por su cara inferior utilizando un terminal plástico de PVC con contratuerca, asegurando el tubo al chasis sin vulnerar su estanqueidad IP65. Finalmente, la tubería PVC viaja bajo la gravilla y queda ahogada en el centro del dado de hormigón, desembocando directamente en el interior hueco del poste. Esta topología unificada permite montar ambas cámaras (entrada y salida) espaldas con espaldas en un mismo pedestal blindado, aislando la óptica de vibraciones y ocultando el 100\% del cableado a la vista.

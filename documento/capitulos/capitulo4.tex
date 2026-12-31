@@ -1,18 +1,19 @@
 % ============================================================================
-% CAPÍTULO 4: PLAN DE VALIDACIÓN Y PRUEBAS (TT1)
+% CAPÍTULO 4: PLAN DE VALIDACIÓN Y PRUEBAS
 % ============================================================================
 
 \chapter{Plan de Validación y Pruebas}
+\label{cap:plan_validacion}
 
-Considerando que el presente documento corresponde a la fase de diseño arquitectónico y estado del arte (Trabajo de Título I), este capítulo tiene como objetivo establecer de forma rigurosa la metodología, las métricas y los escenarios de prueba que regirán el desarrollo empírico del sistema durante el Trabajo de Título II.
+Este capítulo establece la metodología, las métricas y los criterios con que se evaluó el prototipo. Los resultados obtenidos se presentan en el Capítulo~\ref{cap:resultados}.
 
 El propósito de este plan es definir un marco de evaluación objetivo que permita comprobar si el prototipo construido cumple satisfactoriamente con los tiempos de respuesta y los niveles de precisión exigidos para un entorno de control de acceso vehicular institucional.
 
 \section{Metodología de Validación}
 
-La validación del sistema se llevará a cabo simulando las condiciones reales de operación en un entorno controlado. Para ello, el prototipo del Nodo de Borde se ejecutará localmente procesando secuencias de video pregrabadas que simulen el pórtico de acceso de la universidad, mientras que el Nodo Central operará levantando los servicios de API y base de datos de forma concurrente.
+La validación se realizó por etapas. El Nodo de Borde se ejecutó localmente, primero con imágenes y un video de prueba, para obtener mediciones repetibles, luego con videos de vehículos reales, para evaluar la lectura en condiciones más cercanas al uso previsto, y finalmente con una cámara en vivo, para comprobar su funcionamiento junto al Nodo Central.
 
-Se recopilará un conjunto de datos (dataset) de prueba compuesto por imágenes y videos de vehículos transitando bajo diferentes condiciones de iluminación (día, tarde, noche) y portando los distintos estándares vigentes de placas patentes chilenas:
+Las imágenes de prueba provienen de conjuntos de datos públicos con vehículos chilenos, y los videos fueron grabados por los autores. La evaluación considera los tres formatos vigentes de patentes para automóviles:
 \begin{itemize}
     \item Formato clásico (1985): Dos letras y cuatro números (ej. \texttt{AA-11-22}).
     \item Formato estándar (2007): Cuatro letras y dos números (ej. \texttt{BBCC-11}).
@@ -21,29 +22,58 @@ Se recopilará un conjunto de datos (dataset) de prueba compuesto por imágenes 
 
 \section{Métricas de Evaluación de Inteligencia Artificial}
 
-El desempeño del pipeline de inferencia local será el factor más crítico a medir. Para cuantificar la viabilidad técnica del modelo propuesto (YOLOv12s acoplado con EasyOCR), se proyecta recolectar las siguientes métricas durante la fase de Trabajo de Título II:
+El desempeño del pipeline de inferencia local es el factor más crítico. Para cuantificar la viabilidad técnica de la propuesta (YOLOv12s junto a un motor de OCR), se definieron las métricas de la Tabla~\ref{tab:metricas_ia}:
 
 \begin{table}[H]
     \centering
-    \caption{Métricas proyectadas para la evaluación del modelo de IA.}
+    \caption{Métricas para la evaluación del modelo de IA.}
     \begin{tabular}{|p{4cm}|p{10cm}|}
         \hline
         \textbf{Métrica} & \textbf{Descripción y Objetivo} \\ \hline
-        \textbf{Mean Average Precision (mAP)} & Evaluará la exactitud del modelo YOLOv12s al momento de detectar y generar la caja delimitadora (bounding box) sobre la patente en el frame del video. \\ \hline
-        \textbf{Precisión de Lectura OCR (Accuracy)} & Porcentaje de caracteres correctamente digitalizados por EasyOCR respecto al texto real de la patente, abarcando los distintos formatos chilenos. \\ \hline
+        \textbf{Mean Average Precision (mAP)} & Evalúa la exactitud del modelo YOLOv12s al momento de detectar y generar la caja delimitadora (bounding box) sobre la patente en el frame del video. \\ \hline
+        \textbf{Precisión de Lectura OCR (Accuracy)} & Porcentaje de caracteres y de patentes completas leídos correctamente por el motor de OCR, respecto del texto real de la patente. \\ \hline
         \textbf{Tasa de Falsos Positivos} & Medición de cuántas veces el sistema confunde otro texto del entorno (letreros, marcas de auto) con una placa patente. \\ \hline
     \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
     \label{tab:metricas_ia}
 \end{table}
 
 \section{Métricas de Rendimiento del Sistema}
 
-Para garantizar que la solución pueda operar en "tiempo real" sin generar cuellos de botella en el acceso vehicular, se someterá el prototipo a pruebas de rendimiento tecnológico, capturando los siguientes indicadores:
+Para garantizar que la solución pueda operar en ``tiempo real'' sin generar cuellos de botella en el acceso vehicular, se definieron los siguientes indicadores de rendimiento:
 
 \begin{itemize}
-    \item \textbf{Latencia de Inferencia (Milisegundos):} Tiempo total que toma el pipeline local desde que extrae un cuadro (frame) de video hasta que la patente es leída y validada en la base de datos SQLite local.
+    \item \textbf{Latencia de Inferencia (Milisegundos):} Tiempo total que toma el pipeline local desde que extrae un cuadro (frame) de video hasta que la patente es leída y contrastada con la lista local de patentes autorizadas.
     \item \textbf{Cuadros por Segundo (FPS):} Tasa de refresco que logra sostener el Nodo de Borde al procesar el video de forma continua.
     \item \textbf{Tiempos de Respuesta API (FastAPI):} Latencia de las peticiones HTTP al momento de realizar la sincronización asíncrona de los registros de acceso hacia el Nodo Central, validando que el servidor pueda manejar ráfagas de datos sin bloqueos.
 \end{itemize}
 
- 
+\section{Criterios de Aceptación}
+\label{sec:criterios}
+
+Para determinar si el prototipo es satisfactorio, durante la planificación del proyecto se definieron los valores de la Tabla~\ref{tab:criterios}. El mínimo corresponde al nivel aceptable para validar la propuesta, y el objetivo, al nivel deseado.
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{Criterios de aceptación del prototipo.}
+    \begin{tabular}{|p{7cm}|r|r|}
+        \hline
+        \textbf{Métrica} & \textbf{Mínimo} & \textbf{Objetivo} \\ \hline
+        mAP@0,5 & $\geq$ 80\,\% & $\geq$ 90\,\% \\ \hline
+        Precisión & $\geq$ 85\,\% & $\geq$ 92\,\% \\ \hline
+        \textit{Recall} & $\geq$ 80\,\% & $\geq$ 88\,\% \\ \hline
+        F1 & $\geq$ 82\,\% & $\geq$ 90\,\% \\ \hline
+        Lectura correcta de la patente & $\geq$ 85\,\% & $\geq$ 90\,\% \\ \hline
+        Latencia de detección & < 40 ms & < 30 ms \\ \hline
+        Latencia de OCR & < 50 ms & < 40 ms \\ \hline
+        Latencia total & < 100 ms & < 80 ms \\ \hline
+        Cuadros por segundo & $\geq$ 10 & $\geq$ 14 \\ \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    {\footnotesize Fuente: elaboración propia.}
+    \label{tab:criterios}
+\end{table}

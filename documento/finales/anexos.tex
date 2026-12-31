@@ -12,16 +12,6 @@
 % Se activa el formateo de anexos de LaTeX (cambia la numeración de Capítulos a letras A, B, etc.)
 \appendix
 
-\chapter{Manual de Instalación y Configuración}
-
-[Describe en este anexo el paso a paso para instalar, configurar y ejecutar tu solución tecnológica...]
-
-\section{Requisitos del sistema}
-[Especifica los requisitos mínimos y recomendados de hardware, sistema operativo, bases de datos y entornos de ejecución.]
-
-\section{Instrucciones de instalación y despliegue}
-[Describe detalladamente los comandos, configuraciones de variables de entorno y pasos necesarios para desplegar la solución.]
-
 \chapter{Respaldo de Cotizaciones de Hardware}
 \label{anexo:cotizaciones}
 
@@ -156,40 +146,40 @@ El presente anexo recopila las referencias comerciales directas de los component
 \chapter{Levantamiento Fotográfico de Terreno}
 \label{anexo:fotografias_terreno}
 
-El presente anexo documenta las fotografías capturadas durante la visita de inspección técnica al acceso vehicular del Campus Ñuñoa de la Universidad Tecnológica Metropolitana. Estas imágenes respaldan el levantamiento topográfico, la ubicación del motor de automatización y el diseño de la canalización de obra civil.
+El presente anexo documenta las fotografías capturadas durante la visita de inspección técnica al acceso vehicular del Campus Ñuñoa de la Universidad Tecnológica Metropolitana. Estas imágenes respaldan el levantamiento topográfico, la ubicación del motor de automatización y el diseño de la canalización de obra civil. La Figura~\ref{fig:terreno_acceso_general} muestra el acceso desde el exterior; la Figura~\ref{fig:terreno_garita_porton}, el portón y la caseta desde el interior; y la Figura~\ref{fig:terreno_motor_detalle}, el motor existente.
 
 \begin{center}
-    \includegraphics[width=0.65\textwidth]{figuras/terreno_acceso_general.jpg}
-    \captionof{figure}{Perspectiva general desde la calzada exterior hacia el área de estacionamiento e ingreso vehicular.}
+    \fbox{\includegraphics[width=0.65\textwidth]{figuras/terreno_acceso_general.jpg}}
+    \captionof{figure}{Perspectiva general desde la calzada exterior hacia el área de estacionamiento e ingreso vehicular. Fuente: elaboración propia.}
     \label{fig:terreno_acceso_general}
 \end{center}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{figuras/terreno_garita_porton.jpg}
-    \caption{Vista interior hacia el portón corredero de barrotes metálicos, caseta de guardia y muro perimetral.}
+    \fbox{\includegraphics[width=0.6\textwidth]{figuras/terreno_garita_porton.jpg}}
+    \caption{Vista interior hacia el portón corredero de barrotes metálicos, caseta de guardia y muro perimetral. Fuente: elaboración propia.}
     \label{fig:terreno_garita_porton}
 
     \vspace{0.5cm}
     
-    \includegraphics[width=0.6\textwidth]{figuras/terreno_motor_detalle.jpg}
-    \caption{Detalle del motor de automatización preexistente y base de anclaje en el flanco opuesto del acceso.}
+    \fbox{\includegraphics[width=0.5\textwidth]{figuras/terreno_motor_detalle.jpg}}
+    \caption{Detalle del motor de automatización preexistente y base de anclaje en el flanco opuesto del acceso. Fuente: elaboración propia.}
     \label{fig:terreno_motor_detalle}
 \end{figure}
 
 \chapter{Cronograma General y Detallado}
 \label{anexo:cronograma}
 
-El presente anexo documenta la planificación temporal y el desglose de tareas del proyecto integral de titulación mediante un diagrama de Gantt. Esta planificación abarca todo el ciclo de vida académico y de ingeniería, desde la formulación del anteproyecto hasta la validación del modelo y redacción del documento final de tesis.
+El presente anexo documenta la planificación temporal y el desglose de tareas del proyecto integral de titulación mediante un diagrama de Gantt. Las fechas corresponden a la planificación inicial, elaborada entre julio y agosto de 2026, salvo la entrega final, que se registra en su fecha real, el 30 de diciembre de 2026, mientras que las tareas y sus porcentajes de avance se actualizaron a esa misma fecha para reflejar el trabajo realizado. Las herramientas utilizadas finalmente se describen en los Capítulos~\ref{cap:metodologia} y~\ref{cap:desarrollo}. Esta planificación abarca todo el ciclo de vida académico y de ingeniería, desde la formulación del anteproyecto hasta la validación del modelo y redacción del documento final de tesis.
 
-Para facilitar la lectura y el seguimiento del ciclo de vida del proyecto, el cronograma se ha dividido en dos vistas: una vista general que exhibe exclusivamente las macro-actividades y fases principales, y una vista detallada que despliega el árbol completo jerárquico con todas las tareas específicas y dependencias.
+Para facilitar la lectura y el seguimiento del ciclo de vida del proyecto, el cronograma se ha dividido en dos vistas: una vista general (Figura~\ref{fig:cronograma_general}) que exhibe exclusivamente las macro-actividades y fases principales, y una vista detallada (Figura~\ref{fig:cronograma_detallado}) que despliega el árbol completo jerárquico con todas las tareas específicas y dependencias.
 
 \section{Cronograma General (Fases Macro)}
 % ESPACIO PARA INSERTAR IMAGEN DEL CRONOGRAMA CONTRAÍDO (GENERAL)
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1\textwidth,height=0.85\textheight,keepaspectratio]{figuras/cronograma_general.pdf}
-    \caption{Vista general del cronograma de proyecto (Macro-actividades).}
+    \fbox{\includegraphics[width=0.97\textwidth,height=0.8\textheight,keepaspectratio]{figuras/cronograma_general.pdf}}
+    \caption{Vista general del cronograma de proyecto (Macro-actividades). Fuente: elaboración propia.}
     \label{fig:cronograma_general}
 \end{figure}
 
@@ -197,7 +187,33 @@ Para facilitar la lectura y el seguimiento del ciclo de vida del proyecto, el cr
 % ESPACIO PARA INSERTAR IMÁGENES DEL CRONOGRAMA EXPANDIDO (DETALLADO)
 \begin{figure}[H]
     \centering
-    \includegraphics[width=1\textwidth,height=0.85\textheight,keepaspectratio]{figuras/cronograma_detallado.pdf}
-    \caption{Vista detallada del cronograma de proyecto (Desglose jerárquico).}
+    \fbox{\includegraphics[width=0.97\textwidth,height=0.8\textheight,keepaspectratio]{figuras/cronograma_detallado.pdf}}
+    \caption{Vista detallada del cronograma de proyecto (Desglose jerárquico). Fuente: elaboración propia.}
     \label{fig:cronograma_detallado}
+\end{figure}
+
+\chapter{Evidencias del Prototipo}
+\label{anexo:evidencias}
+
+Este anexo complementa las pruebas funcionales de la Sección~\ref{sec:pruebas_camara} con capturas de la interfaz del Nodo Central. La Figura~\ref{fig:evidencia_salud} muestra el estado de ambas cámaras; la Figura~\ref{fig:evidencia_sesion}, la pantalla de inicio de sesión del panel; y la Figura~\ref{fig:evidencia_perfil}, el perfil del operador, con su correo, su turno y su puesto de control.
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.8\textwidth]{figuras/evidencia_salud_camaras.png}}
+    \caption{Estado de las cámaras de entrada y salida en el Nodo Central. Fuente: elaboración propia.}
+    \label{fig:evidencia_salud}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.5\textwidth]{figuras/evidencia_inicio_sesion.png}}
+    \caption{Pantalla de inicio de sesión del panel administrativo. Fuente: elaboración propia.}
+    \label{fig:evidencia_sesion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \fbox{\includegraphics[width=0.5\textwidth]{figuras/evidencia_perfil_operador.png}}
+    \caption{Perfil del operador en el panel administrativo. Fuente: elaboración propia.}
+    \label{fig:evidencia_perfil}
 \end{figure}
